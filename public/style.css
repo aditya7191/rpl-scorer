@@ -175,3 +175,24 @@ input[readonly]{opacity:.75}
 .tlogo-lg{width:64px;height:64px;border-radius:14px}
 .tlogo-fb{display:flex;align-items:center;justify-content:center;background:#334155;color:var(--acc);font-weight:900;font-size:16px;letter-spacing:.5px}
 #teamLogo.logofile{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* rules & regulations (read-to-unlock) */
+.rulesbox{max-height:280px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#0b1222;border:2px solid var(--acc);border-radius:12px;padding:12px 12px 8px;font-size:14px;line-height:1.5;scrollbar-width:thin;scrollbar-color:var(--acc) #0b1222}
+.rulesbox::-webkit-scrollbar{width:8px}.rulesbox::-webkit-scrollbar-thumb{background:var(--acc);border-radius:4px}
+.rulesbox.flash{animation:rulesFlash 1.2s ease}
+@keyframes rulesFlash{0%,100%{box-shadow:none}25%,75%{box-shadow:0 0 0 4px rgba(239,68,68,.7)}}
+.rulestitle{font-weight:900;color:var(--acc);font-size:15px;text-align:center;margin-bottom:6px}
+.rulesbox h4{margin:12px 0 4px;font-size:14px;color:#fbbf24}
+.rulesbox .rn{display:inline-block;min-width:22px;color:var(--acc)}
+.rulesbox ul{margin:0;padding-left:18px}
+.rulesbox li{margin:3px 0;color:#e2e8f0}
+.rulesend{text-align:center;color:var(--mut);font-size:12px;margin:12px 0 4px}
+.rulesstat{margin-top:8px;padding:8px 10px;border-radius:10px;background:#78350f;color:#fde68a;font-weight:700;font-size:13px}
+.rulesstat.done{background:#14532d;color:#bbf7d0}
+.rulesagree{margin-top:8px;padding:10px;border-radius:10px;border:1px solid #334155;background:#0b1222}
+.rulesagree.locked{opacity:.85;cursor:not-allowed}
+.rulesagree-l{display:flex;gap:10px;align-items:flex-start;margin:0;font-size:14px;font-weight:600;cursor:pointer}
+.rulesagree.locked .rulesagree-l{cursor:not-allowed}
+.rulesagree input[type=checkbox]{flex:none;width:24px;height:24px;margin:1px 0 0;accent-color:var(--grn)}
+.rulesagree input[type=checkbox].bad{outline:2px solid var(--red)}
+.ruleslockmsg{margin-top:8px;color:#fca5a5;font-size:13px;font-weight:700}

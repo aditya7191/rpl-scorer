@@ -257,7 +257,7 @@ function createRegistration({ store, isAdmin, requireAdmin, env = process.env })
         const team = V.buildTeam(v, {
           id: newId(), token: newToken(), year, season: cur.season, seq, regNo: V.regNo(prefix, seq), fee: cur.fee,
           payment: { done: v.paymentDone, status: v.paymentDone ? 'uploaded' : 'not_paid', screenshotId: image ? image.id : null, utr: v.utr, note: '', verifiedAt: null },
-          created: now, updated: now,
+          created: now, updated: now, rulesAccepted: true, rulesAcceptedAt: now,
         });
         team.nameKey = k;
         team.logoImageId = logoImage.id;

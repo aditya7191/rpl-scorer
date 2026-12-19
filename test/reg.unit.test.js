@@ -10,7 +10,7 @@ let pass = 0;
 const ok = (c, m) => { assert.ok(c, m); pass++; console.log('  ✓', m); };
 const S = { ...V.DEFAULT_SETTINGS };
 const good = () => ({ teamName: '  Rohidas   Royals ', captainName: 'Aditya Solanki', captainMobile: '+91 98200-12345', vcName: 'Rahul Patil', vcMobile: '09876543210',
-  playing: ['P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10', 'P11'].map(x => 'Player ' + x), subs: ['Sub A', 'Sub B', 'Sub C', 'Sub D'], paymentDone: 'yes', utr: ' 4123 4567 8901 ' });
+  playing: ['P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10', 'P11'].map(x => 'Player ' + x), subs: ['Sub A', 'Sub B', 'Sub C', 'Sub D'], paymentDone: 'yes', rulesAccepted: true, utr: ' 4123 4567 8901 ' });
 
 (async () => {
   // ---- settings ----

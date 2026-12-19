@@ -33,7 +33,7 @@ async function req(p, opts = {}) {
   return { status: r.status, body: j, buf, headers: r.headers };
 }
 const team = (name, extra = {}) => ({ teamName: name, captainName: name + ' Cap', captainMobile: '9820012345', vcName: name + ' Vc', vcMobile: '9876543210',
-  playing: Array.from({ length: 9 }, (_, i) => name + ' P' + (i + 3)), subs: Array.from({ length: 4 }, (_, i) => name + ' S' + (i + 1)), paymentDone: 'no', ...extra });
+  playing: Array.from({ length: 9 }, (_, i) => name + ' P' + (i + 3)), subs: Array.from({ length: 4 }, (_, i) => name + ' S' + (i + 1)), paymentDone: 'no', rulesAccepted: true, ...extra });
 let photoBuf = null, logoBuf = null; // set in main
 // Adds compulsory panchayat info + player photos unless the test overrides them ({ panchayat }, { photos: {slot: buf|null} }).
 function form(data, file, fname = 'shot.jpg', type = 'image/jpeg') {
@@ -79,6 +79,12 @@ const submit = (data, file, f, t) => req('/api/reg/submit', { body: form(data, f
   ok(r.status === 400 && /Only image/.test(r.body.error), 'non-image file named .png rejected (magic bytes)');
   r = await submit(team('Too Big', { paymentDone: 'yes' }), Buffer.alloc(9 * 1024 * 1024, 0xff));
   ok(r.status === 413, 'upload over 8 MB rejected (413)');
+  r = await submit(team('No Rules Team', { rulesAccepted: undefined }));
+  ok(r.status === 400 && r.body.errors.rulesAccepted === 'Please read and accept the tournament rules (નિયમો અને શરતો સ્વીકારવા જરૂરી છે)', 'rules not accepted (missing) -> 400 with English + Gujarati message');
+  r = await submit(team('No Rules Team 2', { rulesAccepted: false }));
+  ok(r.status === 400 && r.body.errors.rulesAccepted, 'rulesAccepted false -> 400');
+  r = await submit(team('No Rules Team 3', { rulesAccepted: 'true' }));
+  ok(r.status === 400 && r.body.errors.rulesAccepted, 'rulesAccepted string "true" -> 400 (must be boolean true)');
   r = await submit(team('Few Players', { playing: ['A b'] }));
   ok(r.status === 400 && r.body.errors.playing, 'missing players -> 400');
   r = await submit(team('Bad <b>', {}));
@@ -120,6 +126,7 @@ const submit = (data, file, f, t) => req('/api/reg/submit', { body: form(data, f
   ok((await req('/api/admin/login', { json: { password: PW } })).status === 200, 'admin login');
   let list = (await req('/api/admin/reg/teams')).body;
   ok(list.teams.length === 2 && list.teams[0].captain.mobile === '9820012345' && list.teams[0].payment.status === 'uploaded', 'admin sees full details incl. mobiles');
+  ok(list.teams.every(t => t.rulesAccepted === true && !isNaN(Date.parse(t.rulesAcceptedAt))), 'saved teams store rulesAccepted true + rulesAcceptedAt timestamp');
   const id1 = list.teams[0].id, id2 = list.teams[1].id;
   const saved = cookie; cookie = '';
   ok((await req('/api/admin/reg/teams/' + id1 + '/screenshot', { auth: false })).status === 401, 'screenshot not viewable without admin login');

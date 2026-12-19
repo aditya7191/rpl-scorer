@@ -67,6 +67,7 @@ function teamDetails(id) {
     '<b>Players</b><span>' + (t.playing.length + t.subs.length) + ' (' + t.playing.length + ' Playing XI + ' + t.subs.length + ' substitutes)</span>' +
     '<b>Payment</b><span>Team said: ' + (p.done ? 'Yes, paid' : 'Not yet') + (t.fee ? ' · Fee ₹' + Number(t.fee).toLocaleString('en-IN') : '') + '</span>' +
     (p.utr ? '<b>UTR</b><span>' + resc(p.utr) + '</span>' : '') + (p.note ? '<b>Note</b><span>' + resc(p.note) + '</span>' : '') +
+    '<b>Rules accepted</b><span>' + (t.rulesAccepted ? '✅ Yes' + (t.rulesAcceptedAt ? ' · ' + UI.when(t.rulesAcceptedAt) : '') : '<span class="mut">Not recorded (registered before rules agreement was added)</span>') + '</span>' +
     '<b>Registered</b><span>' + UI.when(t.created) + '</span></div>' +
     playersBlock(t) +
     '<h3>Payment screenshot</h3>' + (p.screenshotId ? '<a href="/api/admin/reg/teams/' + encodeURIComponent(t.id) + '/screenshot" target="_blank"><img class="shot" id="shotImg" alt="Payment screenshot" src="/api/admin/reg/teams/' + encodeURIComponent(t.id) + '/screenshot?v=' + encodeURIComponent(p.screenshotId) + '"></a>' : '<div class="mut">No screenshot uploaded.</div>') +

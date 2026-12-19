@@ -47,7 +47,12 @@ async function fillForm(p, name, { pay = 'yes', file = null } = {}, opts = {}) {
     await p.waitForSelector('#pph' + n + '.ok');
   }
   if (pay === 'yes') { await p.click('#payYes'); if (file) await p.setInputFiles('#shot', file); }
-  else if (pay === 'no') await p.click('#payNo');
+  if (!opts.skipRules) {
+    await p.$eval('#rulesBox', b => { b.scrollTop = b.scrollHeight; });
+    await p.waitForFunction(() => !document.getElementById('rulesAgree').disabled);
+    await p.check('#rulesAgree');
+  }
+  if (pay === 'no') await p.click('#payNo');
 }
 // Tap Register and make sure the form really submitted (WebKit's smooth scroll can make a tap miss once).
 async function clickSubmit(p) {
@@ -88,6 +93,20 @@ async function publicFlow(browser, label, ctxOpts, shotFile) {
   ok(!(await p.$('#upiId')) && !(await p.$('#qrImg')), label + ': UPI / QR hidden while not set');
   ok((await p.$$('#xiRows .prow')).length === 11 && (await p.$$('#subRows .prow')).length === 4, label + ': 11 Playing XI rows + 4 substitute rows');
   ok((await p.textContent('#xiTitle')).includes('Playing XI (11)') && (await p.textContent('#subTitle')).includes('Substitutes (4)') && (await p.textContent('#subTitle')).includes('injury'), label + ': labels Playing XI / Substitutes (injury replacement)');
+  // rules & regulations: 16 sections, checkbox locked until scrolled to bottom
+  ok((await p.$$('#rulesBox h4')).length === 16 && (await p.textContent('.rulestitle')).includes('RPL — Season 7 (Rules & Regulations)'), label + ': rules box shows title + all 16 sections');
+  ok(await p.$eval('#rulesAgree', c => c.disabled) && (await p.textContent('#rulesStat')).includes('Scroll down to the bottom'), label + ': rules checkbox disabled before scrolling');
+  await p.click('#rulesAgreeWrap', { force: true });
+  ok(await p.isVisible('#rulesLockMsg') && !(await p.isChecked('#rulesAgree')), label + ': tapping locked checkbox asks to scroll through the rules first');
+  await fillForm(p, TN, { pay: 'yes', file: shotFile }, { skipRules: true });
+  await clickSubmit(p);
+  ok(await p.waitForFunction(() => document.querySelector('[data-err="rulesAccepted"]').textContent.includes('rules'), null, { timeout: 4000 }).then(() => true, () => false), label + ': complete form without accepting rules -> error');
+  await p.$eval('#rulesBox', b => { b.scrollTop = b.scrollHeight; });
+  await p.waitForFunction(() => !document.getElementById('rulesAgree').disabled);
+  ok((await p.textContent('#rulesStat')).includes('Rules read!'), label + ': scrolling rules to bottom unlocks checkbox');
+  await p.check('#rulesAgree');
+  await p.fill('#utr', '');
+  await p.goto(URL + '/register'); await p.waitForSelector('#f:not(.hide)'); // fresh empty form for the checks below
   // empty submit
   await clickSubmit(p);
   await p.waitForSelector('#errTop:not(.hide)');
@@ -96,6 +115,7 @@ async function publicFlow(browser, label, ctxOpts, shotFile) {
   await fillForm(p, TN, { pay: 'yes' });
   ok(await p.inputValue('#pc') === CAP[0] && await p.inputValue('#pv') === CAP[1], label + ': captain + VC auto-filled as players 1 and 2');
   ok((await p.textContent('#countPill')).trim() === '15 / 15', label + ': counter shows 15 / 15');
+  // continue with the existing validation checks (form is already filled)
   // bad mobile + duplicate player + missing screenshot
   await p.fill('#captainMobile', '12345');
   await p.fill('#s3', 'rohit  KADAM');
