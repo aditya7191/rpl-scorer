@@ -51,6 +51,7 @@ function ensureFonts() {
   GlobalFonts.registerFromPath(F('Poppins-SemiBold.ttf'), 'RPL Poppins SemiBold');
   GlobalFonts.registerFromPath(F('Poppins-Medium.ttf'), 'RPL Poppins Medium');
   GlobalFonts.registerFromPath(F('Poppins-ExtraBoldItalic.ttf'), 'RPL Poppins XBI');
+  GlobalFonts.registerFromPath(F('NotoSansGujarati.ttf'), 'RPL Gujarati');
   fontsReady = true;
 }
 const getLogo = () => (logoP = logoP || loadImage(path.join(ASSETS, 'logo-full.png')));
@@ -252,13 +253,13 @@ async function renderThankYou(info) {
   ctx.fillStyle = WHITE; roundRect(ctx, W / 2 - bw / 2, y, bw, 62, 31); ctx.fill(); ctx.restore();
   ctx.fillStyle = NAVY; ctx.fillText(regTxt, W / 2, y + 42);
 
-  // Hinglish message (fixed at the bottom)
-  const msg1 = info.message || 'Taiyaar ho jao maidan mein dhamaal machane ke liye!';
-  ctx.fillStyle = WHITE; fitFont(ctx, msg1, 'RPL Poppins XBI', 960, 40, 24);
+  // Message (fixed at the bottom)
+  const msg1 = info.message || 'મેદાનમાં ધમાલ મચાવવા તૈયાર થઈ જાઓ!';
+  ctx.fillStyle = WHITE; fitFont(ctx, msg1, 'RPL Gujarati', 960, 42, 24);
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 10;
   ctx.fillText(msg1, W / 2, 1220); ctx.restore();
-  ctx.fillStyle = GOLD; ctx.font = '30px "RPL Poppins SemiBold"';
-  ctx.fillText('Thank you for registering! Milte hain ground pe.', W / 2, 1266);
+  ctx.fillStyle = GOLD; ctx.font = '30px "RPL Gujarati", "RPL Poppins SemiBold"';
+  ctx.fillText('Thank you for registering! ગ્રાઉન્ડ પર મળીએ!', W / 2, 1266);
   ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.font = '21px "RPL Poppins Medium"';
   spaced(ctx, 'BOX CRICKET TOURNAMENT  \u2022  MUMBAI', W / 2, 1314, 5);
 
@@ -268,7 +269,7 @@ async function renderThankYou(info) {
 const LOGO_MAX_BYTES = 5 * 1024 * 1024;
 // Team logo: max 800x800, PNG keeps its transparency, everything else becomes JPEG (quality 86).
 async function processLogo(buf) {
-  if (!buf || !buf.length) throw new UploadError('Team logo is required (Team ka logo upload karo)');
+  if (!buf || !buf.length) throw new UploadError('Team logo is required (ટીમનો લોગો અપલોડ કરો)');
   if (buf.length > LOGO_MAX_BYTES) throw new UploadError('Team logo is too big (max 5 MB)', 413);
   const kind = sniffImage(buf);
   if (kind === 'heic') throw new UploadError('HEIC images are not supported for the team logo. Please upload a PNG or JPG logo');

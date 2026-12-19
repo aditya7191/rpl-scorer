@@ -11,7 +11,7 @@
   <div id="loading" class="card mut">Loading...</div>
   <div id="notFound" class="card hide"><h2 id="nfTitle">Registration not found</h2><div class="mut" id="nfText">This link is wrong or the registration was removed. Contact the RPL organisers.</div><div style="margin-top:8px"><a href="/register">Go to registration form</a></div></div>
   <div id="main" class="hide">
-    <div id="celebrate" class="card hero hide"><div class="celebrate">🎉 Registration successful! 🎉</div><div style="text-align:center;margin-top:4px">Badhai ho! Your team is in. Save or share your card below.</div></div>
+    <div id="celebrate" class="card hero hide"><div class="celebrate">🎉 Registration successful! 🎉</div><div style="text-align:center;margin-top:4px">અભિનંદન! તમારી ટીમનું રજિસ્ટ્રેશન થઈ ગયું છે. Save or share your card below.</div></div>
     <div class="card">
       <img id="cardImg" class="cardimg" alt="RPL thank you card" width="1080" height="1350">
       <div class="btnrow" style="margin-top:10px">
@@ -79,7 +79,7 @@ async function prepareShare() {
 }
 const fileName = () => (team.regNo + '-' + team.name).replace(/[^A-Za-z0-9-]+/g, '-').slice(0, 60) + '.png';
 $('shareBtn').onclick = async () => {
-  const text = 'Hamari team ' + team.name + ' ne ' + team.season + ' ke liye register kar liya! 🏏🔥 #RPL';
+  const text = 'Our team ' + team.name + ' has registered for ' + team.season + '! 🏏🔥 #RPL';
   try {
     if (cardFile && navigator.canShare && navigator.canShare({ files: [cardFile] })) {
       await navigator.share({ files: [cardFile], title: 'RPL ' + team.regNo, text });
