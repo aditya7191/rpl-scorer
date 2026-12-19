@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const path = require('path');
 const multer = require('multer');
 const V = require('./validate.js');
-const { processUpload, renderThankYou, UploadError, MAX_INPUT_BYTES } = require('./image.js');
+const { processUpload, renderThankYou, processLogo, UploadError, MAX_INPUT_BYTES } = require('./image.js');
 const { zipStore } = require('./zip.js');
 
 const MAX_PLAYERS = 30;           // playingCount (max 20) + subsCount (max 10)
@@ -51,12 +51,13 @@ function createRegistration({ store, isAdmin, requireAdmin, env = process.env })
     return res.status(400).json({ error: 'Upload failed: ' + (err.code === 'LIMIT_UNEXPECTED_FILE' ? 'only one image allowed' : 'bad form data') });
   });
   // submit: payment screenshot + one photo per player (fields photo1 .. photoN, N = player number)
-  const uploadSubmit = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_INPUT_BYTES, files: MAX_PLAYERS + 1, fields: 10, fieldSize: 60000, parts: MAX_PLAYERS + 12 } });
+  const uploadSubmit = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_INPUT_BYTES, files: MAX_PLAYERS + 2, fields: 10, fieldSize: 60000, parts: MAX_PLAYERS + 13 } });
   const submitFiles = (req, res, next) => uploadSubmit.any()(req, res, (err) => {
     if (!err) {
       req.photos = {};
       for (const f of req.files || []) {
         if (f.fieldname === 'screenshot') { if (req.file) err = { code: 'LIMIT_UNEXPECTED_FILE' }; else req.file = f; continue; }
+        if (f.fieldname === 'teamLogo' || f.fieldname === 'logo') { if (req.logoFile) err = { code: 'LIMIT_UNEXPECTED_FILE' }; else req.logoFile = f; continue; }
         const m = /^photo(\d{1,2})$/.exec(f.fieldname);
         if (!m || +m[1] < 1 || +m[1] > MAX_PLAYERS || req.photos[+m[1]]) { err = { code: 'LIMIT_UNEXPECTED_FILE' }; break; }
         req.photos[+m[1]] = f;
@@ -64,6 +65,7 @@ function createRegistration({ store, isAdmin, requireAdmin, env = process.env })
       if (!err) return next();
     }
     if (err.code === 'LIMIT_FILE_SIZE') {
+      if (err.field === 'teamLogo' || err.field === 'logo') return res.status(413).json({ error: 'Team logo is too big (max 5 MB)', errors: { teamLogo: 'Team logo is too big (max 5 MB). Please choose a smaller image.' } });
       const slot = /^photo(\d{1,2})$/.exec(err.field || '');
       if (slot) { const k = 'photo.' + slot[1]; return res.status(413).json({ error: 'Player ' + slot[1] + ' photo is too big', errors: { [k]: 'Photo is too big. Please choose a smaller photo.' } }); }
       return res.status(413).json({ error: 'Screenshot is too big (max 8 MB)', errors: { screenshot: 'Screenshot is too big (max 8 MB)' } });
@@ -91,7 +93,7 @@ function createRegistration({ store, isAdmin, requireAdmin, env = process.env })
   const wrap = (fn) => (req, res) => Promise.resolve().then(() => fn(req, res)).catch(e => fail(res, e));
 
   // views
-  const publicTeam = (t) => ({ regNo: t.regNo, year: t.year, season: t.season, name: t.name, captain: t.captain.name, vc: t.vc.name,
+  const publicTeam = (t) => ({ regNo: t.regNo, year: t.year, season: t.season, name: t.name, logo: !!t.logoImageId, captain: t.captain.name, vc: t.vc.name,
     playing: t.playing, subs: t.subs, count: t.playing.length + t.subs.length });
   const privateTeam = (t) => ({ ...publicTeam(t), status: t.payment.status, statusLabel: V.STATUS_LABEL[t.payment.status], paymentDone: t.payment.done,
     hasScreenshot: !!t.payment.screenshotId, utr: t.payment.utr || '', created: t.created, fee: t.fee,
@@ -149,6 +151,16 @@ function createRegistration({ store, isAdmin, requireAdmin, env = process.env })
       res.set({ 'Content-Type': im.mime, 'Cache-Control': 'public, max-age=300', ETag: '"' + id + '"' });
       res.send(im.data);
     }));
+    // public: a team's logo (logos are shown on /teams). Looked up by the public year + reg number.
+    app.get('/api/reg/logo/:year/:regNo', wrap(async (req, res) => {
+      const y = parseYear(req.params.year), rn = String(req.params.regNo || '').toUpperCase();
+      const t = y && /^[A-Z0-9]{1,12}-\d{1,5}$/.test(rn) && st.teams.find(x => x.year === y && String(x.regNo).toUpperCase() === rn);
+      const im = t && t.logoImageId && await store.getImage(t.logoImageId);
+      if (!im) return res.status(404).json({ error: 'No team logo' });
+      res.set({ 'Content-Type': im.mime, 'Cache-Control': 'public, max-age=300', ETag: '"' + t.logoImageId + '"', 'X-Content-Type-Options': 'nosniff' });
+      if (req.query.download !== undefined) res.set('Content-Disposition', 'attachment; filename="00_Team_Logo.' + (im.mime === 'image/png' ? 'png' : 'jpg') + '"');
+      res.send(im.data);
+    }));
     app.get('/api/reg/name-check', rate(lookupLimit), (req, res) => {
       const r = V.checkName(req.query.name, 'Team name', 40);
       if (r.error) return res.json({ available: false, error: r.error });
@@ -204,8 +216,20 @@ function createRegistration({ store, isAdmin, requireAdmin, env = process.env })
         if (!f || !f.buffer || !f.buffer.length) errors['photo.' + slot] = V.playerLabel(slot, s) + ': photo is required (Player ki photo upload karo)';
         else if (f.buffer.length > PHOTO_MAX_BYTES) errors['photo.' + slot] = V.playerLabel(slot, s) + ': photo is too big. Please choose a smaller photo.';
       }
+      // team logo is compulsory
+      if (!req.logoFile || !req.logoFile.buffer || !req.logoFile.buffer.length) errors.teamLogo = 'Team logo is required (Team ka logo upload karo)';
+      else if (req.logoFile.buffer.length > 5 * 1024 * 1024) errors.teamLogo = 'Team logo is too big (max 5 MB). Please choose a smaller image.';
       const fields = Object.keys(errors);
-      if (fields.length) return res.status(400).json({ error: errors[fields[0]], errors });
+      if (fields.length) {
+        const firstKey = ['teamName', 'teamLogo'].find(k => errors[k]) || fields[0];
+        return res.status(400).json({ error: errors[firstKey], errors });
+      }
+      let logoImage = null;
+      try { logoImage = { id: newImageId(), ...(await processLogo(req.logoFile.buffer)) }; }
+      catch (e) {
+        if (!(e instanceof UploadError)) throw e;
+        return res.status(e.status === 413 ? 413 : 400).json({ error: e.message, errors: { teamLogo: e.message } });
+      }
       let image = null;
       if (v.paymentDone) { const p = await processUpload(req.file.buffer); image = { id: newImageId(), ...p }; }
       const playerImages = [];
@@ -236,10 +260,11 @@ function createRegistration({ store, isAdmin, requireAdmin, env = process.env })
           created: now, updated: now,
         });
         team.nameKey = k;
+        team.logoImageId = logoImage.id;
         // structured per-player details (playing / subs stay plain name lists for backward compatibility)
         team.playerInfo = pan.value.map((x, i) => ({ panchayatName: x.name, panchayatNumber: x.number, photoId: playerImages[i].id }));
         const counters = { ...st.counters, [ckey]: seq };
-        await store.regCommit({ teams: [team], images: (image ? [image] : []).concat(playerImages), counters });
+        await store.regCommit({ teams: [team], images: [logoImage].concat(image ? [image] : []).concat(playerImages), counters });
         st.teams.push(team); st.counters = counters;
         return { status: 200, body: { ok: true, regNo: team.regNo, token: team.token, url: '/registration/' + team.token } };
       });
@@ -304,11 +329,13 @@ function createRegistration({ store, isAdmin, requireAdmin, env = process.env })
       const t = byId(req.params.id);
       if (!t) return res.status(404).json({ error: 'Team not found. It may be deleted.' });
       const files = [];
+      const logo = t.logoImageId && await store.getImage(t.logoImageId);
+      if (logo) files.push({ name: '00_Team_Logo.' + (logo.mime === 'image/png' ? 'png' : 'jpg'), data: logo.data });
       for (const p of V.teamPlayers(t)) {
         const im = p.photoId && await store.getImage(p.photoId);
         if (im) files.push({ name: photoFileName(t, p), data: im.data });
       }
-      if (!files.length) return res.status(404).json({ error: 'This team has no player photos.' });
+      if (!files.length) return res.status(404).json({ error: 'This team has no team logo or player photos.' });
       res.set({ 'Content-Type': 'application/zip', 'Cache-Control': 'private, no-store', 'Content-Disposition': 'attachment; filename="' + teamFileBase(t) + '_player_photos.zip"' });
       res.send(zipStore(files));
     }));
@@ -362,7 +389,7 @@ function createRegistration({ store, isAdmin, requireAdmin, env = process.env })
       const t = byId(req.params.id);
       if (!t) return res.status(404).json({ error: 'Team not found. It may be already deleted.' });
       const photoIds = (Array.isArray(t.playerInfo) ? t.playerInfo : []).map(x => x && x.photoId).filter(Boolean);
-      await store.regCommit({ deleteTeamIds: [t.id], deleteImageIds: (t.payment.screenshotId ? [t.payment.screenshotId] : []).concat(photoIds) });
+      await store.regCommit({ deleteTeamIds: [t.id], deleteImageIds: (t.payment.screenshotId ? [t.payment.screenshotId] : []).concat(photoIds).concat(t.logoImageId ? [t.logoImageId] : []) });
       st.teams = st.teams.filter(x => x.id !== t.id);
       res.json({ ok: true, id: t.id });
     }));

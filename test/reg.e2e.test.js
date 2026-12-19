@@ -30,9 +30,11 @@ const POOL = ['Rohit Kadam', 'Vikas More', 'Sunil Pawar', 'Amit Gupta', 'Nilesh 
 const SUBS = ['Mahesh Patel', 'Sachin Gaikwad', 'Arjun Rao', 'Tushar Mane'];
 const CAPS = { 'Rohidas Royals': ['Aditya Solanki', 'Rahul Patil'], 'Ghatkopar Strikers': ['Sagar Jadhav', 'Imran Shaikh'] };
 let playerPhoto = null;
-async function fillForm(p, name, { pay = 'yes', file = null } = {}) {
+let teamLogo = null;
+async function fillForm(p, name, { pay = 'yes', file = null } = {}, opts = {}) {
   const [cap, vc] = CAPS[name.trim()] || ['Captain ' + name.trim().split(' ')[0], 'Vice ' + name.trim().split(' ')[0]];
   await p.fill('#teamName', name);
+  if (!opts.noLogo) { await p.setInputFiles('#teamLogo', teamLogo); await p.waitForSelector('#logoBox.ok'); }
   await p.fill('#captainName', cap); await p.fill('#captainMobile', '98200 12345');
   await p.fill('#vcName', vc); await p.fill('#vcMobile', '+919876543210');
   for (let i = 0; i < 9; i++) await p.fill('#p' + i, POOL[i]);
@@ -182,6 +184,7 @@ async function publicFlow(browser, label, ctxOpts, shotFile) {
   const shotPng = await sharp({ create: { width: 1080, height: 2340, channels: 3, background: '#e8f0fe' } })
     .composite([{ input: Buffer.from('<svg width="1080" height="2340"><rect x="80" y="300" width="920" height="400" rx="30" fill="#1a73e8"/><text x="540" y="560" font-size="120" text-anchor="middle" fill="#fff">PAID 7000</text></svg>'), top: 0, left: 0 }]).png().toBuffer();
   const shotFile = { name: 'Screenshot_2026.png', mimeType: 'image/png', buffer: shotPng };
+  teamLogo = { name: 'logo.png', mimeType: 'image/png', buffer: await sharp({ create: { width: 1200, height: 1200, channels: 4, background: { r: 245, g: 158, b: 11, alpha: 0.6 } } }).png().toBuffer() };
   playerPhoto = { name: 'IMG_0001.jpg', mimeType: 'image/jpeg', buffer: await sharp({ create: { width: 1500, height: 2000, channels: 3, background: '#c08457' } }).jpeg().toBuffer() };
   const chrome = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', headless: true });
   const android = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,

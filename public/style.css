@@ -163,3 +163,15 @@ input[readonly]{opacity:.75}
 .apinfo b{display:block;font-size:14px;overflow-wrap:anywhere}
 .apinfo .mut{font-size:12px}
 .pphoto.bad{border:1px solid var(--red);background:rgba(239,68,68,.08)}
+
+/* team logo */
+.logobox{margin-top:2px}
+.logothumb{width:72px;height:72px;border-radius:14px;background:#f8fafc}
+.logothumb img{object-fit:contain}
+.tlogo-row{display:flex;align-items:center;gap:10px;min-width:0}
+.tlogo-row h2,.tlogo-row b{margin:0;overflow-wrap:anywhere}
+.tlogo{flex:none;width:52px;height:52px;border-radius:12px;object-fit:contain;background:#f8fafc;border:1px solid #334155;display:block}
+.tlogo-sm{width:40px;height:40px;border-radius:10px}
+.tlogo-lg{width:64px;height:64px;border-radius:14px}
+.tlogo-fb{display:flex;align-items:center;justify-content:center;background:#334155;color:var(--acc);font-weight:900;font-size:16px;letter-spacing:.5px}
+#teamLogo.logofile{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
