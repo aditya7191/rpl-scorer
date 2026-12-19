@@ -114,3 +114,19 @@ input[readonly]{opacity:.75}
 .foot .credit{margin:14px 0 0}
 /* developer credit at the top of the team registration page, just below the header */
 .credit.credit-top{margin:8px 0 2px;font-size:12px}
+
+/* ---- RPL Season 7 live countdown (home + team registration) ---- */
+.cd{position:relative;text-align:center;background:linear-gradient(135deg,rgba(11,22,64,.95),rgba(30,41,59,.95));border:1px solid #f59e0b66;border-radius:14px;padding:10px 10px 12px;margin:8px 0 10px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.cd-live{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:800;letter-spacing:1px;color:#fca5a5;margin-bottom:4px}
+.cd-dot{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 0 0 rgba(239,68,68,.6);animation:cdPulse 1.2s infinite}
+@keyframes cdPulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.6)}70%{box-shadow:0 0 0 7px rgba(239,68,68,0)}100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}}
+.cd-label{font-size:15px;font-weight:900;letter-spacing:.6px;color:var(--acc)}
+.cd-sub{font-size:12px;font-weight:600;color:var(--mut);margin-top:2px}
+.cd-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.cd-box{background:#0b1222;border:1px solid #334155;border-radius:10px;padding:6px 2px 5px;min-width:0}
+.cd-num{font-size:28px;font-weight:900;line-height:1.05;color:#fde68a;font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.cd-unit{font-size:10px;font-weight:800;letter-spacing:1px;color:var(--mut);margin-top:2px}
+.cd-sec{border-color:#f59e0b88}
+.cd-sec .cd-num{color:var(--acc)}
+.cd-done{font-size:22px;font-weight:900;color:#fde68a;padding:8px 0}
+@media (max-width:340px){.cd-num{font-size:24px}}
