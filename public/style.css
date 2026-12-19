@@ -112,3 +112,5 @@ input[readonly]{opacity:.75}
 .adminlink{display:inline-block;font-size:13px;color:var(--mut);text-decoration:none;border:1px solid #334155;border-radius:999px;padding:6px 14px}
 .credit{text-align:center;margin:18px 0 28px;font-size:12px;color:var(--mut);opacity:.9;line-height:1.4;-webkit-text-size-adjust:100%}
 .foot .credit{margin:14px 0 0}
+/* developer credit at the top of the team registration page, just below the header */
+.credit.credit-top{margin:8px 0 2px;font-size:12px}
