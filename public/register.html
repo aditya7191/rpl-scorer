@@ -42,6 +42,13 @@
       <label for="teamName">Team name <span class="req">*</span> <span class="hi">टीम का नाम</span></label>
       <input id="teamName" name="teamName" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="e.g. Rohidas Royals">
       <div class="ferr" data-err="teamName"></div><span class="hint" id="nameOk"></span>
+      <label style="margin-top:14px">Team logo <span class="req">*</span> <span class="hi">टीम का लोगो</span></label>
+      <div class="pphoto logobox" id="logoBox"><div class="pthumb logothumb" id="logoThumb"><span aria-hidden="true">🛡️</span></div>
+      <div class="pph-r"><div class="mut" style="font-size:12px;margin-bottom:5px">PNG / JPG / WEBP logo of your team</div>
+      <label class="pbtn" for="teamLogo" id="logoBtn">🛡️ Upload team logo</label>
+      <input type="file" accept="image/*" id="teamLogo" class="logofile" aria-label="Team logo">
+      <div class="pst" id="logoSt">❌ Team logo not uploaded</div>
+      <div class="ferr" data-err="teamLogo"></div></div></div>
     </div>
 
     <div class="card">
@@ -176,13 +183,14 @@ function showErr(field, msg) {
   if (input) input.classList.toggle('bad', !!msg);
   const ph = field.match(/^photo\.(\d+)$/);
   if (ph && $('pph' + ph[1])) $('pph' + ph[1]).classList.toggle('bad', !!msg);
+  if (field === 'teamLogo') $('logoBox').classList.toggle('bad', !!msg);
 }
 function fieldInput(field) {
   const m = field.match(/^(playing|subs)\.(\d+)$/);
   if (m) return $((m[1] === 'playing' ? 'p' : 's') + m[2]);
   const q = field.match(/^(panchayatName|panchayatNumber|photo)\.(\d+)$/);
   if (q) return q[1] === 'photo' ? $('pbl' + q[2]) : $((q[1] === 'panchayatName' ? 'pn' : 'pno') + q[2]);
-  return { teamName: $('teamName'), captainName: $('captainName'), captainMobile: $('captainMobile'), vcName: $('vcName'), vcMobile: $('vcMobile'), utr: $('utr'), screenshot: $('shot') }[field] || null;
+  return { teamName: $('teamName'), captainName: $('captainName'), captainMobile: $('captainMobile'), vcName: $('vcName'), vcMobile: $('vcMobile'), utr: $('utr'), screenshot: $('shot'), teamLogo: $('logoBtn') }[field] || null;
 }
 function clearErrs() { document.querySelectorAll('[data-err]').forEach(e => e.textContent = ''); document.querySelectorAll('.bad').forEach(e => e.classList.remove('bad')); document.querySelectorAll('.pphoto.bad').forEach(e => e.classList.remove('bad')); $('errTop').classList.add('hide'); }
 function showErrs(errors, top) {
@@ -257,6 +265,49 @@ function compressPhoto(file) {
   });
 }
 const photos = {}; // slot -> compressed File
+let logoFile = null; // compressed team logo (PNG kept as PNG to keep transparency)
+// Shrink the team logo to max 800x800. PNG stays PNG (transparency preserved); JPG/WEBP become JPEG quality 0.86.
+function compressLogo(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    const fail = () => { URL.revokeObjectURL(url); reject(new Error('This logo could not be read. Please choose a PNG, JPG or WEBP image.')); };
+    img.onload = () => {
+      try {
+        const max = 800, sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.max(1, Math.round(img.naturalWidth * sc)), h = Math.max(1, Math.round(img.naturalHeight * sc));
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        const ctx = cv.getContext('2d');
+        const png = file.type === 'image/png' || /\.png$/i.test(file.name || '');
+        if (!png) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); }
+        ctx.drawImage(img, 0, 0, w, h);
+        cv.toBlob((b) => {
+          URL.revokeObjectURL(url);
+          if (!b) return reject(new Error('This logo could not be processed. Please choose another image.'));
+          const isPng = b.type === 'image/png';
+          resolve(new File([b], isPng ? 'team-logo.png' : 'team-logo.jpg', { type: isPng ? 'image/png' : 'image/jpeg' }));
+        }, png ? 'image/png' : 'image/jpeg', 0.86);
+      } catch (e) { fail(); }
+    };
+    img.onerror = fail;
+    img.src = url;
+  });
+}
+function setLogoState(file) {
+  const th = $('logoThumb'), st = $('logoSt'), lb = $('logoBtn'), box = $('logoBox');
+  if (th._url) { URL.revokeObjectURL(th._url); th._url = null; }
+  if (file) {
+    th._url = URL.createObjectURL(file);
+    th.innerHTML = '<img src="' + th._url + '" alt="Team logo preview">';
+    st.textContent = '✅ Team logo uploaded (' + Math.max(1, Math.round(file.size / 1024)) + ' KB)';
+    lb.textContent = '🔄 Change logo';
+  } else {
+    th.innerHTML = '<span aria-hidden="true">🛡️</span>';
+    st.textContent = '❌ Team logo not uploaded';
+    lb.textContent = '🛡️ Upload team logo';
+  }
+  box.classList.toggle('ok', !!file); box.classList.toggle('miss', !file);
+}
 function setPhotoState(slot, file) {
   const th = $('pth' + slot), st = $('pst' + slot), lb = $('pbl' + slot), box = $('pph' + slot);
   if (th._url) { URL.revokeObjectURL(th._url); th._url = null; }
@@ -293,6 +344,7 @@ function validate(d) {
     put('panchayatNumber.' + n, checkPanchayatNumber(pn.number, label));
     if (!photos[n]) e['photo.' + n] = label + ': photo is required (Player ki photo upload karo)';
   });
+  if (!logoFile) e.teamLogo = 'Team logo is required (Team ka logo upload karo)';
   if (!d.paymentDone) e.paymentDone = 'Select Yes or Not yet';
   if (d.paymentDone === 'yes' && !shotFile) e.screenshot = 'Please upload the payment screenshot';
   if (d.utr && !/^[A-Za-z0-9]{6,30}$/.test(d.utr.replace(/\s+/g, ''))) e.utr = 'Only letters and numbers (6 to 30)';
@@ -343,6 +395,24 @@ $('f').addEventListener('change', async (ev) => {
   }
   t.value = ''; // allow choosing the same file again after Change
 });
+$('teamLogo').addEventListener('change', async () => {
+  const inp = $('teamLogo'), f = inp.files && inp.files[0];
+  if (!f) return;
+  if (f.type && !/^image\//.test(f.type) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name || '')) {
+    showErr('teamLogo', 'Only image files (PNG, JPG, WEBP) are allowed'); inp.value = ''; return;
+  }
+  $('logoSt').textContent = '⏳ Preparing logo...';
+  try {
+    const small = await compressLogo(f);
+    if (small.size > 5 * 1024 * 1024) throw new Error('Team logo is too big (max 5 MB). Please choose a smaller image.');
+    logoFile = small; setLogoState(small); showErr('teamLogo', '');
+    if (![...document.querySelectorAll('[data-err]')].some(e => e.textContent)) $('errTop').classList.add('hide');
+  } catch (e) {
+    if (!logoFile) setLogoState(null);
+    showErr('teamLogo', e.message);
+  }
+  inp.value = '';
+});
 $('copyPanchayat').onclick = () => {
   const name = $('pn1').value.trim(), num = $('pno1').value.trim();
   if (!name && !num) { $('copyMsg').textContent = "First fill Captain's Panchayat name and number (Player 1)."; $('pn1').focus(); return; }
@@ -369,6 +439,7 @@ $('f').addEventListener('submit', async (ev) => {
     fd.append('data', JSON.stringify(d));
     if (d.paymentDone === 'yes' && shotFile) fd.append('screenshot', shotFile, shotFile.name || 'screenshot.jpg');
     slots().forEach(n => { if (photos[n]) fd.append('photo' + n, photos[n], 'player' + n + '.jpg'); });
+    if (logoFile) fd.append('teamLogo', logoFile, logoFile.name || 'team-logo.png');
     const r = await RC.postForm('/api/reg/submit', fd);
     RC.remember({ token: r.token, regNo: r.regNo, team: d.teamName.trim(), when: Date.now() });
     location.href = r.url + '?new=1';

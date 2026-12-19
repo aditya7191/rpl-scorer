@@ -265,4 +265,24 @@ async function renderThankYou(info) {
   return cv.encode('png');
 }
 
-module.exports = { processUpload, renderThankYou, UploadError, MAX_INPUT_BYTES };
+const LOGO_MAX_BYTES = 5 * 1024 * 1024;
+// Team logo: max 800x800, PNG keeps its transparency, everything else becomes JPEG (quality 86).
+async function processLogo(buf) {
+  if (!buf || !buf.length) throw new UploadError('Team logo is required (Team ka logo upload karo)');
+  if (buf.length > LOGO_MAX_BYTES) throw new UploadError('Team logo is too big (max 5 MB)', 413);
+  const kind = sniffImage(buf);
+  if (kind === 'heic') throw new UploadError('HEIC images are not supported for the team logo. Please upload a PNG or JPG logo');
+  if (!kind) throw new UploadError('Team logo must be an image (PNG, JPG or WEBP)');
+  try {
+    const meta = await sharp(buf, { limitInputPixels: 50e6, failOn: 'error', animated: false }).metadata();
+    if (!['jpeg', 'png', 'webp', 'gif'].includes(meta.format) || meta.format !== kind) throw new Error('format mismatch');
+  } catch (e) { throw new UploadError('This team logo could not be read. Please try another image (PNG, JPG or WEBP)'); }
+  try {
+    const pipe = sharp(buf, { limitInputPixels: 50e6, animated: false }).rotate()
+      .resize({ width: 800, height: 800, fit: 'inside', withoutEnlargement: true });
+    if (kind === 'png') return { data: await pipe.png({ compressionLevel: 9 }).toBuffer(), mime: 'image/png' };
+    return { data: await pipe.flatten({ background: '#ffffff' }).jpeg({ quality: 86, mozjpeg: true }).toBuffer(), mime: 'image/jpeg' };
+  } catch (e) { throw new UploadError('This team logo could not be processed. Please try another image'); }
+}
+
+module.exports = { processUpload, renderThankYou, processLogo, UploadError, MAX_INPUT_BYTES, LOGO_MAX_BYTES };

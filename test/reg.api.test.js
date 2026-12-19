@@ -34,15 +34,17 @@ async function req(p, opts = {}) {
 }
 const team = (name, extra = {}) => ({ teamName: name, captainName: name + ' Cap', captainMobile: '9820012345', vcName: name + ' Vc', vcMobile: '9876543210',
   playing: Array.from({ length: 9 }, (_, i) => name + ' P' + (i + 3)), subs: Array.from({ length: 4 }, (_, i) => name + ' S' + (i + 1)), paymentDone: 'no', ...extra });
-let photoBuf = null; // set in main
+let photoBuf = null, logoBuf = null; // set in main
 // Adds compulsory panchayat info + player photos unless the test overrides them ({ panchayat }, { photos: {slot: buf|null} }).
 function form(data, file, fname = 'shot.jpg', type = 'image/jpeg') {
   const d = { ...data };
   if (d.panchayat === undefined) d.panchayat = Array.from({ length: 15 }, (_, i) => ({ name: i % 2 ? 'Mira Road' : 'Bhayandar', number: i % 2 ? '28' : '12' }));
   const photos = d.__photos; delete d.__photos;
+  const logo = '__logo' in d ? d.__logo : logoBuf; delete d.__logo;
   const fd = new FormData();
   fd.append('data', JSON.stringify(d));
   if (file) fd.append('screenshot', new Blob([file], { type }), fname);
+  if (logo) fd.append('teamLogo', new Blob([logo], { type: 'image/png' }), 'logo.png');
   for (let n = 1; n <= 15; n++) {
     const b = photos && n in photos ? photos[n] : photoBuf;
     if (b) fd.append('photo' + n, new Blob([b], { type: 'image/jpeg' }), 'p' + n + '.jpg');
@@ -54,6 +56,7 @@ const submit = (data, file, f, t) => req('/api/reg/submit', { body: form(data, f
 (async () => {
   console.log('Registration API test storage:', H.usePg ? 'postgres (schema ' + schema + ')' : 'json file');
   await start();
+  logoBuf = await sharp({ create: { width: 1000, height: 1000, channels: 4, background: { r: 255, g: 180, b: 0, alpha: 0 } } }).png().toBuffer();
   photoBuf = await sharp({ create: { width: 900, height: 1200, channels: 3, background: '#aa3355' } }).jpeg().toBuffer();
   const shot = await sharp({ create: { width: 1200, height: 2600, channels: 3, background: '#3366cc' } }).png().toBuffer();
   let r = await req('/api/reg/config');
@@ -194,9 +197,9 @@ const submit = (data, file, f, t) => req('/api/reg/submit', { body: form(data, f
   ok((await req('/api/reg/years', { auth: false })).headers.get('cache-control') === 'no-store' && (await req('/api/reg/t/' + tok1, { auth: false })).headers.get('cache-control') === 'no-store', 'years + private API: no-store');
   if (H.usePg) {
     const rows = await H.pgQuery(`SELECT (SELECT count(*)::int FROM "${schema}".rpl_teams) AS t, (SELECT count(*)::int FROM "${schema}".rpl_images) AS i`);
-    ok(rows[0].t === 3 && rows[0].i === 3 * 15 + 2, 'Postgres: 3 team rows, images = 3 x 15 player photos + team 1 screenshot + QR after delete (deleted team photos removed)');
+    ok(rows[0].t === 3 && rows[0].i === 3 * 16 + 2, 'Postgres: 3 team rows, images = 3 x (15 player photos + team logo) + team 1 screenshot + QR after delete (deleted team photos removed)');
   } else {
-    ok(fs.readdirSync(path.join(dataDir, 'images')).filter(f => !f.endsWith('.tmp')).length === 3 * 15 + 2, 'JSON: image files left after delete = 3 x 15 player photos + team 1 screenshot + QR (deleted team photos removed)');
+    ok(fs.readdirSync(path.join(dataDir, 'images')).filter(f => !f.endsWith('.tmp')).length === 3 * 16 + 2, 'JSON: image files left after delete = 3 x (15 player photos + team logo) + team 1 screenshot + QR (deleted team photos removed)');
   }
   await hardKill();
   // --- rate limit ---

@@ -27,7 +27,7 @@ function renderTeams() {
   const cnt = (k) => all.filter(t => t.payment.status === k).length;
   $('tStats').innerHTML = '<div><b>' + all.length + '</b>Teams</div><div><b>' + cnt('verified') + '</b>Verified</div><div><b>' + cnt('uploaded') + '</b>To check</div><div><b>' + (cnt('not_paid') + cnt('rejected')) + '</b>Not paid</div>';
   const list = all.filter(t => (!f || t.payment.status === f) && (!q || [t.name, t.regNo, t.captain.name, t.vc.name, t.captain.mobile, t.vc.mobile].concat(t.playing, t.subs).concat(teamPlayers(t).flatMap(x => [x.panchayatName, x.panchayatNumber])).some(x => String(x).toLowerCase().includes(q))));
-  $('tList').innerHTML = list.length ? list.map(t => '<div class="card match" data-tid="' + resc(t.id) + '"><div class="row"><b>' + resc(t.name) + '</b>' + statusPill(t) + '</div>' +
+  $('tList').innerHTML = list.length ? list.map(t => '<div class="card match" data-tid="' + resc(t.id) + '"><div class="row"><div class="tlogo-row">' + (t.logoImageId ? '<img class="tlogo tlogo-sm" loading="lazy" alt="Team logo" src="' + logoUrl(t) + '">' : '<span class="tlogo tlogo-sm tlogo-fb">' + resc(initialsOf(t.name)) + '</span>') + '<b>' + resc(t.name) + '</b></div>' + statusPill(t) + '</div>' +
     '<div class="mut">' + resc(t.regNo) + (regYear == null ? ' · ' + t.year : '') + ' · C: ' + resc(t.captain.name) + ' (' + resc(t.captain.mobile) + ') · VC: ' + resc(t.vc.name) + '</div>' +
     '<div class="mut">' + t.playing.length + ' playing + ' + t.subs.length + ' subs · ' + UI.when(t.created) + '</div></div>').join('')
     : '<div class="card mut">' + (all.length ? 'No team matches the filter.' : 'No teams registered for this year yet.') + '</div>';
@@ -53,11 +53,14 @@ function playersBlock(t) {
     '<h3>Playing XI (' + xi.length + ')</h3><div class="apl">' + xi.map((x, i) => row(x, i)).join('') + '</div>' +
     (subs.length ? '<h3>Substitutes – injury replacement (' + subs.length + ')</h3><div class="apl">' + subs.map(x => row(x, x.slot - 1)).join('') + '</div>' : '');
 }
+const logoUrl = (t) => '/api/reg/logo/' + encodeURIComponent(t.year) + '/' + encodeURIComponent(t.regNo) + '?v=' + encodeURIComponent(t.logoImageId || '');
+const initialsOf = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || '?';
 const findTeam = (id) => regData && regData.teams.find(t => t.id === id);
 function teamDetails(id) {
   const t = findTeam(id); if (!t) return UI.toast('Team not found');
   const p = t.payment;
-  openModal('<div class="row"><h2>' + resc(t.name) + '</h2>' + statusPill(t) + '</div>' +
+  openModal('<div class="row"><div class="tlogo-row">' + (t.logoImageId ? '<a target="_blank" rel="noopener" title="Open full-size logo" href="' + logoUrl(t) + '"><img class="tlogo tlogo-lg" alt="Team logo" src="' + logoUrl(t) + '"></a>' : '<span class="tlogo tlogo-lg tlogo-fb">' + resc(initialsOf(t.name)) + '</span>') + '<h2>' + resc(t.name) + '</h2></div>' + statusPill(t) + '</div>' +
+    (t.logoImageId ? '<div class="mut" style="margin:-4px 0 6px">Team logo · <a target="_blank" rel="noopener" href="' + logoUrl(t) + '">View full size</a> · <a href="' + logoUrl(t) + '&download=1">Download</a></div>' : '<div class="mut" style="margin:-4px 0 6px">No team logo (registered before logo upload was added).</div>') +
     '<div class="kv"><b>Reg. No.</b><span>' + resc(t.regNo) + '</span><b>Year</b><span>' + t.year + ' · ' + resc(t.season) + '</span>' +
     '<b>Captain</b><span>' + resc(t.captain.name) + ' · <a href="tel:' + resc(t.captain.mobile) + '">' + resc(t.captain.mobile) + '</a></span>' +
     '<b>Vice-captain</b><span>' + resc(t.vc.name) + ' · <a href="tel:' + resc(t.vc.mobile) + '">' + resc(t.vc.mobile) + '</a></span>' +
