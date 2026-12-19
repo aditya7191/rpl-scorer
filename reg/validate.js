@@ -104,7 +104,7 @@ function publicSettings(s) {
 // Panchayat name: free text (English or Gujarati/Hindi letters ok), 2 to 60 characters.
 function checkPanchayatName(v, label) {
   const s = cleanText(v);
-  if (!s) return { error: label + ': Panchayat name is required (Panchayat ka naam likho)' };
+  if (!s) return { error: label + ': Panchayat name is required (પંચાયતનું નામ લખો)' };
   if (s.length < 2) return { error: label + ': Panchayat name is too short' };
   if (s.length > 60) return { error: label + ': Panchayat name is too long (max 60 letters)' };
   if (!/[\p{L}\p{N}]/u.test(s) || /[<>]/.test(s)) return { error: label + ': Panchayat name looks wrong' };
@@ -113,7 +113,7 @@ function checkPanchayatName(v, label) {
 // Panchayat number: 1 to 10 letters/numbers, e.g. 28, 07, 12A. "No. 28" / "#28" -> "28".
 function checkPanchayatNumber(v, label) {
   let s = cleanText(v).replace(/^(no\.?|number|#)\s*/i, '').replace(/\s+/g, '');
-  if (!s) return { error: label + ': Panchayat number is required (Panchayat number likho, e.g. 28)' };
+  if (!s) return { error: label + ': Panchayat number is required (પંચાયત નંબર લખો, દા.ત. 28)' };
   if (s.length > 10 || !/^[A-Za-z0-9][A-Za-z0-9\-\/]*$/.test(s)) return { error: label + ': Panchayat number: only letters and numbers, max 10 (e.g. 28)' };
   return { value: s.toUpperCase() };
 }

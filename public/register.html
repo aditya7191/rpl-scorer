@@ -25,13 +25,13 @@
   </section>
   <div id="loading" class="card mut">Loading...</div>
   <div id="mine" class="card hide"></div>
-  <div id="closed" class="card hide"><h2>Registration is closed</h2><div class="mut">Registration band hai. Please contact the RPL organisers.</div>
+  <div id="closed" class="card hide"><h2>Registration is closed</h2><div class="mut">રજિસ્ટ્રેશન બંધ છે. Please contact the RPL organisers.</div>
     <div style="margin-top:10px"><a href="/teams">See registered teams</a></div></div>
   <form id="f" class="hide" novalidate autocomplete="on">
     <div class="card hero">
       <div class="season" id="seasonTxt"></div>
       <h2>Team Registration</h2>
-      <div class="mut">Fill all details. Fields with <span class="req">*</span> are required. <span class="hi">(Sab details bharo)</span></div>
+      <div class="mut">Fill all details. Fields with <span class="req">*</span> are required. <span class="hi">(બધી વિગતો ભરો)</span></div>
       <div id="feeBox"></div>
       <div id="noteBox" class="mut" style="margin-top:6px"></div>
     </div>
@@ -39,10 +39,10 @@
 
     <div class="card">
       <h3>1. Team</h3>
-      <label for="teamName">Team name <span class="req">*</span> <span class="hi">टीम का नाम</span></label>
+      <label for="teamName">Team name <span class="req">*</span> <span class="hi">ટીમનું નામ</span></label>
       <input id="teamName" name="teamName" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="e.g. Rohidas Royals">
       <div class="ferr" data-err="teamName"></div><span class="hint" id="nameOk"></span>
-      <label style="margin-top:14px">Team logo <span class="req">*</span> <span class="hi">टीम का लोगो</span></label>
+      <label style="margin-top:14px">Team logo <span class="req">*</span> <span class="hi">ટીમનો લોગો</span></label>
       <div class="pphoto logobox" id="logoBox"><div class="pthumb logothumb" id="logoThumb"><span aria-hidden="true">🛡️</span></div>
       <div class="pph-r"><div class="mut" style="font-size:12px;margin-bottom:5px">PNG / JPG / WEBP logo of your team</div>
       <label class="pbtn" for="teamLogo" id="logoBtn">🛡️ Upload team logo</label>
@@ -53,13 +53,13 @@
 
     <div class="card">
       <h3>2. Captain &amp; Vice-captain</h3>
-      <label for="captainName">Captain name <span class="req">*</span> <span class="hi">कप्तान</span></label>
+      <label for="captainName">Captain name <span class="req">*</span> <span class="hi">કેપ્ટન</span></label>
       <input id="captainName" maxlength="40" autocapitalize="words" autocomplete="off" placeholder="Full name">
       <div class="ferr" data-err="captainName"></div>
       <label for="captainMobile">Captain mobile <span class="req">*</span></label>
       <input id="captainMobile" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel" placeholder="10-digit mobile number">
       <div class="ferr" data-err="captainMobile"></div>
-      <label for="vcName">Vice-captain name <span class="req">*</span> <span class="hi">उप-कप्तान</span></label>
+      <label for="vcName">Vice-captain name <span class="req">*</span> <span class="hi">વાઇસ-કેપ્ટન</span></label>
       <input id="vcName" maxlength="40" autocapitalize="words" autocomplete="off" placeholder="Full name">
       <div class="ferr" data-err="vcName"></div>
       <label for="vcMobile">Vice-captain mobile <span class="req">*</span></label>
@@ -69,8 +69,8 @@
 
     <div class="card">
       <div class="sect"><h3>3. Players <span id="totalTxt"></span></h3><span class="pill" id="countPill">0 / 15</span></div>
-      <div class="mut">Write all player names in English. Captain and vice-captain are already counted. <span class="hi">(Har player ka naam ek baar)</span></div>
-      <div class="pneed">📸 For <b>every player</b>: name, Panchayat name, Panchayat number and photo are <b>required</b>. <span class="hi">(Har player ki photo aur Panchayat zaroori hai)</span></div>
+      <div class="mut">Write all player names in English. Captain and vice-captain are already counted. <span class="hi">(દરેક ખેલાડીનું નામ એક જ વાર લખો)</span></div>
+      <div class="pneed">📸 For <b>every player</b>: name, Panchayat name, Panchayat number and photo are <b>required</b>. <span class="hi">(દરેક ખેલાડીનો ફોટો અને પંચાયત જરૂરી છે)</span></div>
       <div class="pcopy"><button type="button" class="sbtn" id="copyPanchayat">📋 Copy Captain's Panchayat to all players</button><span class="mut" id="copyMsg">Same Panchayat? Copy once, then change any player if needed.</span></div>
       <div class="sect"><h3 id="xiTitle">Playing XI</h3><span class="mut" id="xiNote"></span></div>
       <div id="xiRows"></div>
@@ -83,18 +83,18 @@
 
     <div class="card">
       <h3>4. Payment</h3>
-      <label>Payment done? <span class="req">*</span> <span class="hi">पेमेंट हो गया?</span></label>
+      <label>Payment done? <span class="req">*</span> <span class="hi">પેમેન્ટ થઈ ગયું?</span></label>
       <div class="yn" role="radiogroup"><button type="button" id="payYes" role="radio" aria-checked="false">✅ Yes</button><button type="button" id="payNo" role="radio" aria-checked="false">⏳ Not yet</button></div>
       <div class="ferr" data-err="paymentDone"></div>
       <div id="payYesBox" class="hide">
-        <label for="shot">Payment screenshot <span class="req">*</span> <span class="hi">स्क्रीनशॉट</span></label>
+        <label for="shot">Payment screenshot <span class="req">*</span> <span class="hi">પેમેન્ટ સ્ક્રીનશોટ</span></label>
         <div class="filebox"><input id="shot" type="file" accept="image/*"><div class="mut">JPG / PNG screenshot, max 8 MB</div><img id="preview" class="preview hide" alt="Screenshot preview"></div>
         <div class="ferr" data-err="screenshot"></div>
         <label for="utr">UTR / Transaction ID (optional)</label>
         <input id="utr" maxlength="30" autocomplete="off" autocapitalize="characters" placeholder="e.g. 412345678901">
         <div class="ferr" data-err="utr"></div>
       </div>
-      <div id="payNoBox" class="mut hide" style="margin-top:8px">No problem. After registering you get a private link. Pay later and upload the screenshot there. <span class="hi">(Baad mein bhi upload kar sakte ho)</span></div>
+      <div id="payNoBox" class="mut hide" style="margin-top:8px">No problem. After registering you get a private link. Pay later and upload the screenshot there. <span class="hi">(પછીથી પણ અપલોડ કરી શકો છો)</span></div>
     </div>
 
     <button class="big" id="submitBtn" type="submit">🏏 Register Team</button>
@@ -112,7 +112,7 @@ function payBox(c) {
   let h = '';
   if (c.fee) h += '<div class="fee">Entry fee: ' + rupees(c.fee) + ' per team</div>';
   if (c.upiId || c.qr) {
-    h += '<div class="paybox"><b>Pay here</b> <span class="hi">(yahan pay karo)</span>';
+    h += '<div class="paybox"><b>Pay here</b> <span class="hi">(અહીં પેમેન્ટ કરો)</span>';
     if (c.upiId) {
       const link = 'upi://pay?pa=' + encodeURIComponent(c.upiId) + (c.payeeName ? '&pn=' + encodeURIComponent(c.payeeName) : '') + (c.fee ? '&am=' + c.fee : '') + '&cu=INR&tn=' + encodeURIComponent('RPL registration');
       h += '<div class="upi" style="margin-top:6px"><span class="mut">UPI ID:</span> <code id="upiId">' + esc(c.upiId) + '</code><button type="button" class="sbtn" id="copyUpi">Copy</button></div>';
@@ -196,7 +196,7 @@ function clearErrs() { document.querySelectorAll('[data-err]').forEach(e => e.te
 function showErrs(errors, top) {
   const keys = Object.keys(errors);
   keys.forEach(k => showErr(k, errors[k]));
-  $('errTop').textContent = top || ('Please fix ' + keys.length + ' thing' + (keys.length > 1 ? 's' : '') + ' marked in red. (Laal wale fields theek karo)');
+  $('errTop').textContent = top || ('Please fix ' + keys.length + ' thing' + (keys.length > 1 ? 's' : '') + ' marked in red. (લાલ નિશાનવાળી વિગતો સુધારો)');
   $('errTop').classList.remove('hide');
   const first = keys.map(k => fieldInput(k) || document.querySelector('[data-err="' + k + '"]')).find(Boolean);
   if (first) { first.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (first.focus && first.tagName === 'INPUT' && first.type !== 'file') setTimeout(() => first.focus({ preventScroll: true }), 300); }
@@ -235,13 +235,13 @@ function slotLabel(n) {
 }
 function checkPanchayatName(v, label) {
   v = v.replace(/\s+/g, ' ').trim();
-  if (!v) return label + ': Panchayat name is required (Panchayat ka naam likho)';
+  if (!v) return label + ': Panchayat name is required (પંચાયતનું નામ લખો)';
   if (v.length < 2) return label + ': Panchayat name is too short';
   return '';
 }
 function checkPanchayatNumber(v, label) {
   v = v.replace(/\s+/g, '');
-  if (!v) return label + ': Panchayat number is required (Panchayat number likho, e.g. 28)';
+  if (!v) return label + ': Panchayat number is required (પંચાયત નંબર લખો, દા.ત. 28)';
   if (!/^(no\.?|number|#)?[A-Za-z0-9][A-Za-z0-9\-\/]{0,9}$/i.test(v)) return label + ': Panchayat number: only letters and numbers (e.g. 28)';
   return '';
 }
@@ -342,9 +342,9 @@ function validate(d) {
     const label = slotLabel(n), pn = d.panchayat[i];
     put('panchayatName.' + n, checkPanchayatName(pn.name, label));
     put('panchayatNumber.' + n, checkPanchayatNumber(pn.number, label));
-    if (!photos[n]) e['photo.' + n] = label + ': photo is required (Player ki photo upload karo)';
+    if (!photos[n]) e['photo.' + n] = label + ': photo is required (ખેલાડીનો ફોટો અપલોડ કરો)';
   });
-  if (!logoFile) e.teamLogo = 'Team logo is required (Team ka logo upload karo)';
+  if (!logoFile) e.teamLogo = 'Team logo is required (ટીમનો લોગો અપલોડ કરો)';
   if (!d.paymentDone) e.paymentDone = 'Select Yes or Not yet';
   if (d.paymentDone === 'yes' && !shotFile) e.screenshot = 'Please upload the payment screenshot';
   if (d.utr && !/^[A-Za-z0-9]{6,30}$/.test(d.utr.replace(/\s+/g, ''))) e.utr = 'Only letters and numbers (6 to 30)';

@@ -213,11 +213,11 @@ function createRegistration({ store, isAdmin, requireAdmin, env = process.env })
       Object.assign(errors, pan.errors);
       for (let slot = 1; slot <= total; slot++) {
         const f = req.photos[slot];
-        if (!f || !f.buffer || !f.buffer.length) errors['photo.' + slot] = V.playerLabel(slot, s) + ': photo is required (Player ki photo upload karo)';
+        if (!f || !f.buffer || !f.buffer.length) errors['photo.' + slot] = V.playerLabel(slot, s) + ': photo is required (ખેલાડીનો ફોટો અપલોડ કરો)';
         else if (f.buffer.length > PHOTO_MAX_BYTES) errors['photo.' + slot] = V.playerLabel(slot, s) + ': photo is too big. Please choose a smaller photo.';
       }
       // team logo is compulsory
-      if (!req.logoFile || !req.logoFile.buffer || !req.logoFile.buffer.length) errors.teamLogo = 'Team logo is required (Team ka logo upload karo)';
+      if (!req.logoFile || !req.logoFile.buffer || !req.logoFile.buffer.length) errors.teamLogo = 'Team logo is required (ટીમનો લોગો અપલોડ કરો)';
       else if (req.logoFile.buffer.length > 5 * 1024 * 1024) errors.teamLogo = 'Team logo is too big (max 5 MB). Please choose a smaller image.';
       const fields = Object.keys(errors);
       if (fields.length) {
