@@ -12,6 +12,20 @@
     <span class="s" id="regCtaSub">Rohidas Premier League</span>
     <span class="go" id="regCtaGo">Register now →</span>
   </a>
+  <section class="cd" id="rplCountdown" aria-label="Countdown to RPL Season 7">
+    <div class="cd-live"><span class="cd-dot" aria-hidden="true"></span>COUNTDOWN</div>
+    <div id="cdRun">
+      <div class="cd-label">🏏 RPL SEASON 7 STARTS IN</div>
+      <div class="cd-sub">9 &amp; 10 January 2027 • 8:00 AM IST</div>
+      <div class="cd-grid">
+        <div class="cd-box"><div class="cd-num" id="cdDays">--</div><div class="cd-unit">DAYS</div></div>
+        <div class="cd-box"><div class="cd-num" id="cdHrs">--</div><div class="cd-unit">HRS</div></div>
+        <div class="cd-box"><div class="cd-num" id="cdMin">--</div><div class="cd-unit">MIN</div></div>
+        <div class="cd-box cd-sec"><div class="cd-num" id="cdSec">--</div><div class="cd-unit">SEC</div></div>
+      </div>
+    </div>
+    <div class="cd-done hide" id="cdDone">🏏 RPL Season 7 is LIVE!</div>
+  </section>
   <div id="v-teams"></div>
   <div class="foot"><a href="/admin" id="adminLink" class="adminlink">🔒 Admin Login</a>
   <div class="credit">Developed by Aditya Solanki (Dipesh)</div></div>
@@ -32,4 +46,5 @@ fetch('/api/reg/config').then(r => r.json()).then(c => {
 }).catch(() => {});
 TeamsView($('v-teams'));
 </script>
+<script src="/countdown.js"></script>
 </body></html>
