@@ -26,11 +26,32 @@ function renderTeams() {
   const all = regData.teams;
   const cnt = (k) => all.filter(t => t.payment.status === k).length;
   $('tStats').innerHTML = '<div><b>' + all.length + '</b>Teams</div><div><b>' + cnt('verified') + '</b>Verified</div><div><b>' + cnt('uploaded') + '</b>To check</div><div><b>' + (cnt('not_paid') + cnt('rejected')) + '</b>Not paid</div>';
-  const list = all.filter(t => (!f || t.payment.status === f) && (!q || [t.name, t.regNo, t.captain.name, t.vc.name, t.captain.mobile, t.vc.mobile].concat(t.playing, t.subs).some(x => String(x).toLowerCase().includes(q))));
+  const list = all.filter(t => (!f || t.payment.status === f) && (!q || [t.name, t.regNo, t.captain.name, t.vc.name, t.captain.mobile, t.vc.mobile].concat(t.playing, t.subs).concat(teamPlayers(t).flatMap(x => [x.panchayatName, x.panchayatNumber])).some(x => String(x).toLowerCase().includes(q))));
   $('tList').innerHTML = list.length ? list.map(t => '<div class="card match" data-tid="' + resc(t.id) + '"><div class="row"><b>' + resc(t.name) + '</b>' + statusPill(t) + '</div>' +
     '<div class="mut">' + resc(t.regNo) + (regYear == null ? ' · ' + t.year : '') + ' · C: ' + resc(t.captain.name) + ' (' + resc(t.captain.mobile) + ') · VC: ' + resc(t.vc.name) + '</div>' +
     '<div class="mut">' + t.playing.length + ' playing + ' + t.subs.length + ' subs · ' + UI.when(t.created) + '</div></div>').join('')
     : '<div class="card mut">' + (all.length ? 'No team matches the filter.' : 'No teams registered for this year yet.') + '</div>';
+}
+// Players of a team in order (1 = captain ... then substitutes). Old records (plain names) have no panchayat / photo.
+const pName = (x) => (x && typeof x === 'object' ? String(x.name || '') : String(x == null ? '' : x));
+function teamPlayers(t) {
+  const pl = (t.playing || []).map(pName), sb = (t.subs || []).map(pName), info = Array.isArray(t.playerInfo) ? t.playerInfo : [];
+  return pl.concat(sb).map((name, i) => { const d = info[i] || {}; return { slot: i + 1, name, sub: i >= pl.length, panchayatName: d.panchayatName || '', panchayatNumber: d.panchayatNumber || '', photoId: d.photoId || null }; });
+}
+function playersBlock(t) {
+  const list = teamPlayers(t), P = (t.playing || []).length, withPhoto = list.filter(x => x.photoId).length;
+  const row = (x, i) => '<div class="aprow"><span class="apno' + (x.sub ? ' sub' : '') + '">' + x.slot + '</span>' +
+    (x.photoId ? '<a class="apimg" target="_blank" rel="noopener" title="Open full-size photo" href="/api/admin/reg/teams/' + encodeURIComponent(t.id) + '/photo/' + x.slot + '"><img loading="lazy" alt="' + resc(x.name) + ' photo" src="/api/admin/reg/teams/' + encodeURIComponent(t.id) + '/photo/' + x.slot + '?v=' + resc(x.photoId) + '"></a>'
+      : '<span class="apimg">No<br>photo</span>') +
+    '<div class="apinfo"><b>' + resc(x.name) + (i === 0 ? ' (C)' : i === 1 ? ' (VC)' : '') + (x.sub ? ' <span class="mut">· Substitute</span>' : '') + '</b>' +
+    '<div class="mut">Panchayat: ' + (x.panchayatName || x.panchayatNumber ? '<b style="color:var(--txt);display:inline">' + resc(x.panchayatName || '-') + '</b> · No. <b style="color:var(--txt);display:inline">' + resc(x.panchayatNumber || '-') + '</b>' : '<i>not given</i>') + '</div>' +
+    (x.photoId ? '<div class="mut"><a target="_blank" rel="noopener" href="/api/admin/reg/teams/' + encodeURIComponent(t.id) + '/photo/' + x.slot + '">View full size</a> · <a href="/api/admin/reg/teams/' + encodeURIComponent(t.id) + '/photo/' + x.slot + '?download=1">Download</a></div>' : '') +
+    '</div></div>';
+  const xi = list.slice(0, P), subs = list.slice(P);
+  return '<div class="sect"><h3>Players – photo &amp; Panchayat (' + list.length + ')</h3><span class="pill">' + withPhoto + ' / ' + list.length + ' photos</span></div>' +
+    (withPhoto ? '<a class="big sec" style="display:block;text-align:center;text-decoration:none" href="/api/admin/reg/teams/' + encodeURIComponent(t.id) + '/photos.zip">📦 Download Team Photos (ZIP)</a>' : '<div class="mut">No player photos for this team (registered before photo upload was added).</div>') +
+    '<h3>Playing XI (' + xi.length + ')</h3><div class="apl">' + xi.map((x, i) => row(x, i)).join('') + '</div>' +
+    (subs.length ? '<h3>Substitutes – injury replacement (' + subs.length + ')</h3><div class="apl">' + subs.map(x => row(x, x.slot - 1)).join('') + '</div>' : '');
 }
 const findTeam = (id) => regData && regData.teams.find(t => t.id === id);
 function teamDetails(id) {
@@ -44,8 +65,7 @@ function teamDetails(id) {
     '<b>Payment</b><span>Team said: ' + (p.done ? 'Yes, paid' : 'Not yet') + (t.fee ? ' · Fee ₹' + Number(t.fee).toLocaleString('en-IN') : '') + '</span>' +
     (p.utr ? '<b>UTR</b><span>' + resc(p.utr) + '</span>' : '') + (p.note ? '<b>Note</b><span>' + resc(p.note) + '</span>' : '') +
     '<b>Registered</b><span>' + UI.when(t.created) + '</span></div>' +
-    '<h3>Playing XI (' + t.playing.length + ')</h3><ol class="list2">' + t.playing.map((x, i) => '<li>' + resc(x) + (i === 0 ? ' (C)' : i === 1 ? ' (VC)' : '') + '</li>').join('') + '</ol>' +
-    '<h3>Substitutes – injury replacement (' + t.subs.length + ')</h3><ol class="list2" start="' + (t.playing.length + 1) + '">' + t.subs.map(x => '<li>' + resc(x) + '</li>').join('') + '</ol>' +
+    playersBlock(t) +
     '<h3>Payment screenshot</h3>' + (p.screenshotId ? '<a href="/api/admin/reg/teams/' + encodeURIComponent(t.id) + '/screenshot" target="_blank"><img class="shot" id="shotImg" alt="Payment screenshot" src="/api/admin/reg/teams/' + encodeURIComponent(t.id) + '/screenshot?v=' + encodeURIComponent(p.screenshotId) + '"></a>' : '<div class="mut">No screenshot uploaded.</div>') +
     '<label>Upload / replace screenshot (if team sent it on WhatsApp)</label><input type="file" accept="image/*" id="admShot">' +
     '<label>Note (optional, e.g. reason for reject)</label><input id="payNote" maxlength="200" value="' + resc(p.note || '') + '">' +
@@ -78,18 +98,25 @@ async function payAction(id, action) {
 }
 function editTeam(id) {
   const t = findTeam(id); if (!t) return;
+  const ppl = teamPlayers(t);
+  const pan = (slot) => { const x = ppl[slot - 1] || {}; return '<div style="display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:8px;margin:-2px 0 8px 38px">' +
+    '<input class="ePN" data-slot="' + slot + '" value="' + resc(x.panchayatName || '') + '" maxlength="60" placeholder="Panchayat name" aria-label="Player ' + slot + ' Panchayat name">' +
+    '<input class="ePNo" data-slot="' + slot + '" value="' + resc(x.panchayatNumber || '') + '" maxlength="10" placeholder="No. e.g. 28" aria-label="Player ' + slot + ' Panchayat number"></div>'; };
   const inp = (fid, label, val, extra) => '<label>' + label + '</label><input id="' + fid + '" value="' + resc(val) + '" maxlength="40"' + (extra || '') + '>';
   openModal('<h2>Edit ' + resc(t.name) + '</h2>' + inp('eName', 'Team name', t.name) +
     '<div class="two"><div>' + inp('eCap', 'Captain', t.captain.name) + '</div><div>' + inp('eCapM', 'Captain mobile', t.captain.mobile, ' type="tel" inputmode="numeric"') + '</div></div>' +
     '<div class="two"><div>' + inp('eVc', 'Vice-captain', t.vc.name) + '</div><div>' + inp('eVcM', 'VC mobile', t.vc.mobile, ' type="tel" inputmode="numeric"') + '</div></div>' +
-    '<h3>Playing XI (3 to ' + t.playing.length + '; 1 = captain, 2 = VC)</h3>' + t.playing.slice(2).map((x, i) => '<div class="prow"><span class="no">' + (i + 3) + '</span><input class="eP" value="' + resc(x) + '" maxlength="40"></div>').join('') +
-    '<h3>Substitutes</h3>' + t.subs.map((x, i) => '<div class="prow"><span class="no sub">' + (t.playing.length + i + 1) + '</span><input class="eS" value="' + resc(x) + '" maxlength="40"></div>').join('') +
+    '<h3>Playing XI (1 = captain, 2 = VC)</h3><div class="prow"><span class="no">1</span><input value="' + resc(t.captain.name) + '" readonly tabindex="-1"></div>' + pan(1) +
+    '<div class="prow"><span class="no">2</span><input value="' + resc(t.vc.name) + '" readonly tabindex="-1"></div>' + pan(2) +
+    t.playing.slice(2).map((x, i) => '<div class="prow"><span class="no">' + (i + 3) + '</span><input class="eP" value="' + resc(pName(x)) + '" maxlength="40"></div>' + pan(i + 3)).join('') +
+    '<h3>Substitutes</h3>' + t.subs.map((x, i) => '<div class="prow"><span class="no sub">' + (t.playing.length + i + 1) + '</span><input class="eS" value="' + resc(pName(x)) + '" maxlength="40"></div>' + pan(t.playing.length + i + 1)).join('') +
     inp('eUtr', 'UTR / transaction ID', t.payment.utr || '', ' maxlength="30"') + inp('eNote', 'Admin note', t.payment.note || '', ' maxlength="200"') +
     '<div id="eErr" class="err"></div><button class="big" data-ra="saveedit" data-id="' + resc(t.id) + '">💾 Save changes</button><button class="big sec" data-ra="details" data-id="' + resc(t.id) + '">Cancel</button>');
 }
 async function saveEdit(id) {
   const body = { teamName: $('eName').value, captainName: $('eCap').value, captainMobile: $('eCapM').value, vcName: $('eVc').value, vcMobile: $('eVcM').value,
-    playing: [...document.querySelectorAll('.eP')].map(i => i.value), subs: [...document.querySelectorAll('.eS')].map(i => i.value), utr: $('eUtr').value, note: $('eNote').value };
+    playing: [...document.querySelectorAll('.eP')].map(i => i.value), subs: [...document.querySelectorAll('.eS')].map(i => i.value), utr: $('eUtr').value, note: $('eNote').value,
+    panchayat: [...document.querySelectorAll('.ePN')].map(i => ({ name: i.value, number: (document.querySelector('.ePNo[data-slot="' + i.dataset.slot + '"]') || {}).value || '' })) };
   try { const r = await api('/api/admin/reg/teams/' + encodeURIComponent(id), body, 'PUT'); replaceTeam(r.team); teamDetails(id); UI.toast('Team saved'); }
   catch (e) { $('eErr').textContent = e.message; }
 }
@@ -181,7 +208,7 @@ function pickTeam(side) {
   if (!$('pick' + side) || !$('team' + side)) return;
   const t = pickList.find(x => x.id === $('pick' + side).value); if (!t) return;
   $('team' + side).value = t.name;
-  $('players' + side).value = t.playing.join('\n');
+  $('players' + side).value = t.playing.map(RPLPN).join('\n');
   if (typeof syncToss === 'function') syncToss();
-  UI.toast(t.name + ' loaded (Playing XI). Subs: ' + (t.subs.join(', ') || 'none'));
+  UI.toast(t.name + ' loaded (Playing XI). Subs: ' + (t.subs.map(RPLPN).join(', ') || 'none'));
 }

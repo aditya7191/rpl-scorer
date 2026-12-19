@@ -249,9 +249,9 @@ async function loadPicks() {
 function pickTeam(side) {
   const t = pickList.find(x => x.id === $('pick' + side).value); if (!t) return;
   $('team' + side).value = t.name;
-  $('players' + side).value = t.playing.join('\n');
+  $('players' + side).value = t.playing.map(RPLPN).join('\n');
   syncToss();
-  UI.toast(t.name + ' loaded (Playing XI). Subs: ' + (t.subs.join(', ') || 'none'));
+  UI.toast(t.name + ' loaded (Playing XI). Subs: ' + (t.subs.map(RPLPN).join(', ') || 'none'));
 }
 $('pickA').onchange = () => pickTeam('A');
 $('pickB').onchange = () => pickTeam('B');

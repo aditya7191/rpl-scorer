@@ -100,6 +100,61 @@ function publicSettings(s) {
     qr: !!s.qrImageId, playingCount: s.playingCount, subsCount: s.subsCount, totalPlayers: s.playingCount + s.subsCount, note: s.note || '' };
 }
 
+// ---- Player panchayat (every player: Playing XI + substitutes) ----
+// Panchayat name: free text (English or Gujarati/Hindi letters ok), 2 to 60 characters.
+function checkPanchayatName(v, label) {
+  const s = cleanText(v);
+  if (!s) return { error: label + ': Panchayat name is required (Panchayat ka naam likho)' };
+  if (s.length < 2) return { error: label + ': Panchayat name is too short' };
+  if (s.length > 60) return { error: label + ': Panchayat name is too long (max 60 letters)' };
+  if (!/[\p{L}\p{N}]/u.test(s) || /[<>]/.test(s)) return { error: label + ': Panchayat name looks wrong' };
+  return { value: s };
+}
+// Panchayat number: 1 to 10 letters/numbers, e.g. 28, 07, 12A. "No. 28" / "#28" -> "28".
+function checkPanchayatNumber(v, label) {
+  let s = cleanText(v).replace(/^(no\.?|number|#)\s*/i, '').replace(/\s+/g, '');
+  if (!s) return { error: label + ': Panchayat number is required (Panchayat number likho, e.g. 28)' };
+  if (s.length > 10 || !/^[A-Za-z0-9][A-Za-z0-9\-\/]*$/.test(s)) return { error: label + ': Panchayat number: only letters and numbers, max 10 (e.g. 28)' };
+  return { value: s.toUpperCase() };
+}
+// Player label by slot: 1 = captain ... playingCount, then substitutes.
+function playerLabel(slot, settings) {
+  const P = settings.playingCount;
+  if (slot === 1) return 'Player 1 (Captain)';
+  if (slot === 2) return 'Player 2 (Vice-captain)';
+  if (slot <= P) return 'Player ' + slot;
+  return 'Substitute ' + (slot - P) + ' (Player ' + slot + ')';
+}
+// Validate panchayat name/number for all players. body.panchayat = [{ name, number } x total] in slot order.
+// strict=false (admin edit): empty values are allowed and kept empty.
+function validatePanchayat(body, settings, strict) {
+  const total = settings.playingCount + settings.subsCount;
+  const arr = Array.isArray(body && body.panchayat) ? body.panchayat : [];
+  const errors = {}, value = [];
+  for (let i = 0; i < total; i++) {
+    const slot = i + 1, label = playerLabel(slot, settings);
+    const e = arr[i] && typeof arr[i] === 'object' ? arr[i] : {};
+    const nm = cleanText(e.name), no = cleanText(e.number);
+    const out = { name: '', number: '' };
+    if (strict || nm) { const r = checkPanchayatName(nm, label); if (r.error) errors['panchayatName.' + slot] = r.error; else out.name = r.value; }
+    if (strict || no) { const r = checkPanchayatNumber(no, label); if (r.error) errors['panchayatNumber.' + slot] = r.error; else out.number = r.value; }
+    value.push(out);
+  }
+  return { value, errors };
+}
+// Player name of a stored entry (old records store plain strings, new ones may store objects).
+const playerName = (x) => (x && typeof x === 'object' ? String(x.name || '') : String(x == null ? '' : x));
+// Details for all players of a stored team, in slot order. Falls back to the plain name lists of older records.
+function teamPlayers(t) {
+  const names = (t.playing || []).concat(t.subs || []).map(playerName);
+  const P = (t.playing || []).length;
+  const info = Array.isArray(t.playerInfo) ? t.playerInfo : [];
+  return names.map((name, i) => {
+    const d = info[i] || {};
+    return { slot: i + 1, name, sub: i >= P, panchayatName: d.panchayatName || '', panchayatNumber: d.panchayatNumber || '', photoId: d.photoId || null };
+  });
+}
+
 // Validate a team (public form or admin edit).
 // body: { teamName, captainName, captainMobile, vcName, vcMobile, playing: [others in XI], subs: [...], paymentDone, utr }
 // `playing` holds the Playing XI WITHOUT captain and vice-captain (they are always the first two).
@@ -124,11 +179,11 @@ function validateTeam(body, settings, opts = {}) {
   v.others = []; v.subs = [];
   if (others.length !== needOthers) errors.playing = 'Enter exactly ' + needOthers + ' more Playing XI names (captain and vice-captain are already counted)';
   if (subs.length !== needSubs) errors.subs = 'Enter exactly ' + needSubs + ' substitute names';
-  others.forEach((x, idx) => { const r = checkName(x, 'Playing XI player ' + (idx + 3)); if (r.error) errors['playing.' + idx] = r.error; else v.others.push(r.value); });
-  subs.forEach((x, idx) => { const r = checkName(x, 'Substitute ' + (idx + 1)); if (r.error) errors['subs.' + idx] = r.error; else v.subs.push(r.value); });
+  others.forEach((x0, idx) => { const x = playerName(x0); const r = checkName(x, 'Playing XI player ' + (idx + 3)); if (r.error) errors['playing.' + idx] = r.error; else v.others.push(r.value); });
+  subs.forEach((x0, idx) => { const x = playerName(x0); const r = checkName(x, 'Substitute ' + (idx + 1)); if (r.error) errors['subs.' + idx] = r.error; else v.subs.push(r.value); });
   // all names must be unique
   const all = [['captainName', v.captainName], ['vcName', v.vcName]]
-    .concat(others.map((x, i) => ['playing.' + i, cleanText(x)]), subs.map((x, i) => ['subs.' + i, cleanText(x)]));
+    .concat(others.map((x, i) => ['playing.' + i, cleanText(playerName(x))]), subs.map((x, i) => ['subs.' + i, cleanText(playerName(x))]));
   const seen = new Map();
   for (const [f, n] of all) {
     if (!n) continue;
@@ -184,22 +239,27 @@ function istString(iso) {
   return d.toISOString().slice(0, 16).replace('T', ' ') + ' IST';
 }
 function teamsCsv(teams) {
-  const maxP = Math.max(0, ...teams.map(t => t.playing.length)), maxS = Math.max(0, ...teams.map(t => t.subs.length));
+  const lists = teams.map(t => ({ p: (t.playing || []).map(playerName), s: (t.subs || []).map(playerName), d: teamPlayers(t) }));
+  const maxP = Math.max(0, ...lists.map(x => x.p.length)), maxS = Math.max(0, ...lists.map(x => x.s.length));
   const head = ['Reg No', 'Year', 'Season', 'Team', 'Captain', 'Captain Mobile', 'Vice-Captain', 'VC Mobile', 'Playing XI count', 'Subs count'];
   for (let i = 1; i <= maxP; i++) head.push('Playing ' + i + (i === 1 ? ' (C)' : i === 2 ? ' (VC)' : ''));
   for (let i = 1; i <= maxS; i++) head.push('Substitute ' + i);
-  head.push('Playing XI (all)', 'Substitutes (all)', 'Payment', 'Payment said done', 'Screenshot', 'UTR', 'Fee', 'Admin note', 'Registered (IST)', 'Updated (IST)');
+  for (let i = 1; i <= maxP; i++) head.push('Playing ' + i + ' Panchayat Name', 'Playing ' + i + ' Panchayat No');
+  for (let i = 1; i <= maxS; i++) head.push('Substitute ' + i + ' Panchayat Name', 'Substitute ' + i + ' Panchayat No');
+  head.push('Playing XI (all)', 'Substitutes (all)', 'Player photos', 'Payment', 'Payment said done', 'Screenshot', 'UTR', 'Fee', 'Admin note', 'Registered (IST)', 'Updated (IST)');
   const rows = [head];
-  for (const t of teams) {
-    const r = [t.regNo, t.year, t.season, t.name, t.captain.name, t.captain.mobile, t.vc.name, t.vc.mobile, t.playing.length, t.subs.length];
-    for (let i = 0; i < maxP; i++) r.push(t.playing[i] || '');
-    for (let i = 0; i < maxS; i++) r.push(t.subs[i] || '');
-    r.push(t.playing.join('; '), t.subs.join('; '), STATUS_LABEL[t.payment.status] || t.payment.status, t.payment.done ? 'Yes' : 'No',
+  teams.forEach((t, ti) => {
+    const { p: pl, s: sb, d } = lists[ti];
+    const r = [t.regNo, t.year, t.season, t.name, t.captain.name, t.captain.mobile, t.vc.name, t.vc.mobile, pl.length, sb.length];
+    for (let i = 0; i < maxP; i++) r.push(pl[i] || '');
+    for (let i = 0; i < maxS; i++) r.push(sb[i] || '');
+    for (let i = 0; i < maxP + maxS; i++) { const x = d[i]; r.push(x ? x.panchayatName : '', x ? x.panchayatNumber : ''); }
+    r.push(pl.join('; '), sb.join('; '), d.filter(x => x.photoId).length + ' / ' + d.length, STATUS_LABEL[t.payment.status] || t.payment.status, t.payment.done ? 'Yes' : 'No',
       t.payment.screenshotId ? 'Yes' : 'No', t.payment.utr || '', t.fee == null ? '' : t.fee, t.payment.note || '', istString(t.created), istString(t.updated));
     rows.push(r);
-  }
+  });
   return '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 
 module.exports = { DEFAULT_SETTINGS, cleanText, checkName, nameKey, normalizeMobile, seasonPrefix, regNo, normalizeSettings,
-  publicSettings, validateTeam, buildTeam, sniffImage, teamsCsv, csvCell, istString, STATUS_LABEL };
+  publicSettings, validateTeam, buildTeam, checkPanchayatName, checkPanchayatNumber, validatePanchayat, playerLabel, playerName, teamPlayers, sniffImage, teamsCsv, csvCell, istString, STATUS_LABEL };

@@ -5,6 +5,10 @@ const path = require('path');
 const multer = require('multer');
 const V = require('./validate.js');
 const { processUpload, renderThankYou, UploadError, MAX_INPUT_BYTES } = require('./image.js');
+const { zipStore } = require('./zip.js');
+
+const MAX_PLAYERS = 30;           // playingCount (max 20) + subsCount (max 10)
+const PHOTO_MAX_BYTES = 3 * 1024 * 1024; // each player photo (phones send ~40-90 KB compressed JPEGs)
 
 const PUB = path.join(__dirname, '..', 'public');
 const TOKEN_RE = /^[A-Za-z0-9_-]{20,64}$/;
@@ -46,6 +50,26 @@ function createRegistration({ store, isAdmin, requireAdmin, env = process.env })
     if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'Screenshot is too big (max 8 MB)', errors: { screenshot: 'Screenshot is too big (max 8 MB)' } });
     return res.status(400).json({ error: 'Upload failed: ' + (err.code === 'LIMIT_UNEXPECTED_FILE' ? 'only one image allowed' : 'bad form data') });
   });
+  // submit: payment screenshot + one photo per player (fields photo1 .. photoN, N = player number)
+  const uploadSubmit = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_INPUT_BYTES, files: MAX_PLAYERS + 1, fields: 10, fieldSize: 60000, parts: MAX_PLAYERS + 12 } });
+  const submitFiles = (req, res, next) => uploadSubmit.any()(req, res, (err) => {
+    if (!err) {
+      req.photos = {};
+      for (const f of req.files || []) {
+        if (f.fieldname === 'screenshot') { if (req.file) err = { code: 'LIMIT_UNEXPECTED_FILE' }; else req.file = f; continue; }
+        const m = /^photo(\d{1,2})$/.exec(f.fieldname);
+        if (!m || +m[1] < 1 || +m[1] > MAX_PLAYERS || req.photos[+m[1]]) { err = { code: 'LIMIT_UNEXPECTED_FILE' }; break; }
+        req.photos[+m[1]] = f;
+      }
+      if (!err) return next();
+    }
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      const slot = /^photo(\d{1,2})$/.exec(err.field || '');
+      if (slot) { const k = 'photo.' + slot[1]; return res.status(413).json({ error: 'Player ' + slot[1] + ' photo is too big', errors: { [k]: 'Photo is too big. Please choose a smaller photo.' } }); }
+      return res.status(413).json({ error: 'Screenshot is too big (max 8 MB)', errors: { screenshot: 'Screenshot is too big (max 8 MB)' } });
+    }
+    return res.status(400).json({ error: 'Upload failed: ' + (err.code === 'LIMIT_UNEXPECTED_FILE' ? 'unexpected image field' : 'bad form data') });
+  });
   const ipOf = (req) => req.ip || (req.socket && req.socket.remoteAddress) || '?';
   const rate = (lim) => (req, res, next) => {
     const wait = lim(ipOf(req)) || globalLimit('all');
@@ -60,7 +84,7 @@ function createRegistration({ store, isAdmin, requireAdmin, env = process.env })
     next();
   };
   const fail = (res, e) => {
-    if (e instanceof UploadError) return res.status(e.status).json({ error: e.message, errors: { screenshot: e.message } });
+    if (e instanceof UploadError) return res.status(e.status).json({ error: e.message, errors: { [e.field || 'screenshot']: e.message } });
     console.error('registration error:', e.message || e.code || String(e));
     if (!res.headersSent) res.status(503).json({ error: 'Could not save. Check your internet and try again.' });
   };
@@ -164,17 +188,37 @@ function createRegistration({ store, isAdmin, requireAdmin, env = process.env })
     });
 
     // ---- public submit ----
-    app.post('/api/reg/submit', rate(submitLimit), oneFile('screenshot'), wrap(async (req, res) => {
+    app.post('/api/reg/submit', rate(submitLimit), submitFiles, wrap(async (req, res) => {
       const s = st.settings;
       if (!s.open) return res.status(403).json({ error: 'Registration is closed right now.' });
       let body;
       try { body = JSON.parse(req.body && req.body.data || '{}'); } catch (e) { return res.status(400).json({ error: 'Bad form data' }); }
       const { value: v, errors } = V.validateTeam(body, s);
       if (v.paymentDone && !req.file && !errors.paymentDone) errors.screenshot = 'Please upload the payment screenshot';
+      // every player needs Panchayat name + number and a photo (compulsory)
+      const total = s.playingCount + s.subsCount;
+      const pan = V.validatePanchayat(body, s, true);
+      Object.assign(errors, pan.errors);
+      for (let slot = 1; slot <= total; slot++) {
+        const f = req.photos[slot];
+        if (!f || !f.buffer || !f.buffer.length) errors['photo.' + slot] = V.playerLabel(slot, s) + ': photo is required (Player ki photo upload karo)';
+        else if (f.buffer.length > PHOTO_MAX_BYTES) errors['photo.' + slot] = V.playerLabel(slot, s) + ': photo is too big. Please choose a smaller photo.';
+      }
       const fields = Object.keys(errors);
       if (fields.length) return res.status(400).json({ error: errors[fields[0]], errors });
       let image = null;
       if (v.paymentDone) { const p = await processUpload(req.file.buffer); image = { id: newImageId(), ...p }; }
+      const playerImages = [];
+      for (let slot = 1; slot <= total; slot++) {
+        let p;
+        try { p = await processUpload(req.photos[slot].buffer, { max: 800 }); }
+        catch (e) {
+          if (!(e instanceof UploadError)) throw e;
+          const msg = V.playerLabel(slot, s) + ': ' + (/HEIC/.test(e.message) ? 'HEIC photo could not be read. Please choose a JPG / PNG photo.' : 'photo could not be read. Please choose another photo (JPG / PNG).');
+          return res.status(e.status === 413 ? 413 : 400).json({ error: msg, errors: { ['photo.' + slot]: msg } });
+        }
+        playerImages.push({ id: newImageId(), ...p });
+      }
       const out = await serialized(async () => {
         const cur = st.settings;
         if (!cur.open) return { status: 403, body: { error: 'Registration is closed right now.' } };
@@ -192,8 +236,10 @@ function createRegistration({ store, isAdmin, requireAdmin, env = process.env })
           created: now, updated: now,
         });
         team.nameKey = k;
+        // structured per-player details (playing / subs stay plain name lists for backward compatibility)
+        team.playerInfo = pan.value.map((x, i) => ({ panchayatName: x.name, panchayatNumber: x.number, photoId: playerImages[i].id }));
         const counters = { ...st.counters, [ckey]: seq };
-        await store.regCommit({ teams: [team], images: image ? [image] : [], counters });
+        await store.regCommit({ teams: [team], images: (image ? [image] : []).concat(playerImages), counters });
         st.teams.push(team); st.counters = counters;
         return { status: 200, body: { ok: true, regNo: team.regNo, token: team.token, url: '/registration/' + team.token } };
       });
@@ -235,6 +281,37 @@ function createRegistration({ store, isAdmin, requireAdmin, env = process.env })
       res.set({ 'Content-Type': im.mime, 'Cache-Control': 'private, no-store' });
       res.send(im.data);
     }));
+    // admin: one player's photo (slot = player number 1..N)
+    const photoOf = (t, slot) => {
+      const list = V.teamPlayers(t);
+      const p = Number.isInteger(slot) && slot >= 1 && slot <= list.length ? list[slot - 1] : null;
+      return p && p.photoId ? p : null;
+    };
+    const photoFileName = (t, p) => String(p.slot).padStart(2, '0') + '_' + (p.name.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'Player') +
+      (p.panchayatNumber ? '_Panchayat' + p.panchayatNumber.replace(/[^A-Za-z0-9]+/g, '') : '') + '.jpg';
+    const teamFileBase = (t) => (t.regNo + '_' + t.name).replace(/[^A-Za-z0-9_-]+/g, '_').replace(/_+/g, '_').slice(0, 60);
+    app.get('/api/admin/reg/teams/:id/photo/:slot', requireAdminRead, wrap(async (req, res) => {
+      const t = byId(req.params.id);
+      const p = t && photoOf(t, parseInt(req.params.slot, 10));
+      const im = p && await store.getImage(p.photoId);
+      if (!im) return res.status(404).json({ error: 'No photo' });
+      res.set({ 'Content-Type': im.mime, 'Cache-Control': 'private, no-store' });
+      if (req.query.download !== undefined) res.set('Content-Disposition', 'attachment; filename="' + photoFileName(t, p) + '"');
+      res.send(im.data);
+    }));
+    // admin: all player photos of a team as one ZIP
+    app.get('/api/admin/reg/teams/:id/photos.zip', requireAdminRead, wrap(async (req, res) => {
+      const t = byId(req.params.id);
+      if (!t) return res.status(404).json({ error: 'Team not found. It may be deleted.' });
+      const files = [];
+      for (const p of V.teamPlayers(t)) {
+        const im = p.photoId && await store.getImage(p.photoId);
+        if (im) files.push({ name: photoFileName(t, p), data: im.data });
+      }
+      if (!files.length) return res.status(404).json({ error: 'This team has no player photos.' });
+      res.set({ 'Content-Type': 'application/zip', 'Cache-Control': 'private, no-store', 'Content-Disposition': 'attachment; filename="' + teamFileBase(t) + '_player_photos.zip"' });
+      res.send(zipStore(files));
+    }));
     app.get('/api/admin/reg/export.csv', requireAdminRead, (req, res) => {
       const y = req.query.year === 'all' || !req.query.year ? null : parseYear(req.query.year);
       const list = sortTeams(y ? st.teams.filter(t => t.year === y) : st.teams);
@@ -265,8 +342,18 @@ function createRegistration({ store, isAdmin, requireAdmin, env = process.env })
       if (f.length) return res.status(400).json({ error: errors[f[0]], errors });
       const k = V.nameKey(v.name);
       if (st.teams.some(x => x.id !== t.id && x.year === t.year && x.nameKey === k)) return res.status(409).json({ error: 'Another team already uses this name in ' + t.year, errors: { teamName: 'Name already used in ' + t.year } });
+      let pan = null;
+      if (req.body && req.body.panchayat !== undefined) {
+        pan = V.validatePanchayat(req.body, { playingCount: t.playing.length, subsCount: t.subs.length }, false);
+        const pf = Object.keys(pan.errors);
+        if (pf.length) return res.status(400).json({ error: pan.errors[pf[0]], errors: pan.errors });
+      }
       const n = V.buildTeam(v, { ...t, payment: { ...t.payment, utr: v.utr, note: req.body.note !== undefined ? V.cleanText(req.body.note, 200) : t.payment.note }, updated: new Date().toISOString() });
       n.nameKey = k;
+      if (pan) {
+        const old = Array.isArray(t.playerInfo) ? t.playerInfo : [];
+        n.playerInfo = pan.value.map((x, i) => ({ panchayatName: x.name, panchayatNumber: x.number, photoId: (old[i] && old[i].photoId) || null }));
+      }
       await store.regCommit({ teams: [n] });
       replace(n);
       res.json({ ok: true, team: adminTeam(n) });
@@ -274,7 +361,8 @@ function createRegistration({ store, isAdmin, requireAdmin, env = process.env })
     app.delete('/api/admin/reg/teams/:id', ...adminWrite(async (req, res) => {
       const t = byId(req.params.id);
       if (!t) return res.status(404).json({ error: 'Team not found. It may be already deleted.' });
-      await store.regCommit({ deleteTeamIds: [t.id], deleteImageIds: t.payment.screenshotId ? [t.payment.screenshotId] : [] });
+      const photoIds = (Array.isArray(t.playerInfo) ? t.playerInfo : []).map(x => x && x.photoId).filter(Boolean);
+      await store.regCommit({ deleteTeamIds: [t.id], deleteImageIds: (t.payment.screenshotId ? [t.payment.screenshotId] : []).concat(photoIds) });
       st.teams = st.teams.filter(x => x.id !== t.id);
       res.json({ ok: true, id: t.id });
     }));

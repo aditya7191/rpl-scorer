@@ -55,8 +55,8 @@ function render(t, s) {
     '<b>Captain</b><span>' + esc(t.captain) + '</span><b>Vice-captain</b><span>' + esc(t.vc) + '</span>' +
     '<b>Players</b><span>' + t.count + ' (' + t.playing.length + ' playing + ' + t.subs.length + ' subs)</span>' +
     (t.utr ? '<b>UTR</b><span>' + esc(t.utr) + '</span>' : '') + '</div>' +
-    '<h3>Playing XI</h3><ol class="list2">' + t.playing.map((p, i) => '<li>' + esc(p) + (i === 0 ? ' (C)' : i === 1 ? ' (VC)' : '') + '</li>').join('') + '</ol>' +
-    (t.subs.length ? '<h3>Substitutes (injury replacement)</h3><ol class="list2" start="' + (t.playing.length + 1) + '">' + t.subs.map(p => '<li>' + esc(p) + '</li>').join('') + '</ol>' : '') +
+    '<h3>Playing XI</h3><ol class="list2">' + t.playing.map(RPLPN).map((p, i) => '<li>' + esc(p) + (i === 0 ? ' (C)' : i === 1 ? ' (VC)' : '') + '</li>').join('') + '</ol>' +
+    (t.subs.length ? '<h3>Substitutes (injury replacement)</h3><ol class="list2" start="' + (t.playing.length + 1) + '">' + t.subs.map(RPLPN).map(p => '<li>' + esc(p) + '</li>').join('') + '</ol>' : '') +
     (t.status === 'uploaded' ? '<div class="mut">Payment screenshot received. Organisers will verify it soon.</div>' : '') +
     (t.status === 'verified' ? '<div class="mut">✅ Payment verified. See you on the ground!</div>' : '') +
     (t.status === 'rejected' ? '<div class="err">Payment could not be verified. Please upload the correct screenshot below or contact the organisers.</div>' : '');
