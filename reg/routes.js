@@ -328,7 +328,29 @@ function createRegistration({ store, isAdmin, requireAdmin, env = process.env })
     st.teams = Array.isArray(r.teams) ? r.teams : [];
     st.settings = { ...V.DEFAULT_SETTINGS, ...(r.settings || {}) };
     st.counters = r.counters || {};
+    await upgradeSeason7Year();
     return st;
+  }
+
+  // One-time safe upgrade: RPL Season 7 happens in January 2027, but older installs saved year 2026.
+  // If the saved year is 2026 for Season 7, move it (and any Season 7 teams / reg-number counter) to 2027.
+  async function upgradeSeason7Year() {
+    const s = st.settings;
+    if (Number(s.year) !== 2026 || String(s.season || '').trim() !== 'RPL Season 7') return;
+    const old = st.teams.filter(t => Number(t.year) === 2026);
+    const taken = new Set(st.teams.filter(t => Number(t.year) === 2027).map(t => t.nameKey));
+    const move = old.filter(t => !taken.has(t.nameKey)).map(t => ({ ...t, year: 2027 }));
+    const settings = { ...s, year: 2027 };
+    const counters = { ...st.counters };
+    if (counters['2026:RPL7'] !== undefined) {
+      counters['2027:RPL7'] = Math.max(counters['2027:RPL7'] || 0, counters['2026:RPL7'] || 0);
+      delete counters['2026:RPL7'];
+    }
+    await store.regCommit({ settings, counters, teams: move });
+    st.settings = settings; st.counters = counters;
+    const moved = new Map(move.map(t => [t.id, t]));
+    st.teams = st.teams.map(t => moved.get(t.id) || t);
+    console.log('Registration year upgraded 2026 -> 2027 (RPL Season 7); teams moved: ' + move.length);
   }
   return { mount, load, state: st, close: () => serialized(() => {}) };
 }

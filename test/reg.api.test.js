@@ -47,7 +47,7 @@ const submit = (data, file, f, t) => req('/api/reg/submit', { body: form(data, f
   await start();
   const shot = await sharp({ create: { width: 1200, height: 2600, channels: 3, background: '#3366cc' } }).png().toBuffer();
   let r = await req('/api/reg/config');
-  ok(r.status === 200 && r.body.fee === 7000 && r.body.upiId === '' && r.body.totalPlayers === 15 && r.body.year === 2026, 'config: fee 7000, UPI hidden, 15 players, year 2026');
+  ok(r.status === 200 && r.body.fee === 7000 && r.body.upiId === '' && r.body.totalPlayers === 15 && r.body.year === 2027, 'config: fee 7000, UPI hidden, 15 players, year 2027');
   ok((await req('/register')).status === 200 && (await req('/teams')).status === 200, '/register and /teams pages load');
 
   // --- submit with screenshot ---
@@ -94,11 +94,11 @@ const submit = (data, file, f, t) => req('/api/reg/submit', { body: form(data, f
   ok(r.status === 200 && r.body.team.status === 'uploaded' && r.body.team.utr === 'UTR998877', 'team 2 uploads screenshot later via private link');
 
   // --- public list ---
-  r = await req('/api/reg/teams?year=2026');
-  ok(r.body.teams.length === 2 && r.body.teams[0].regNo === 'RPL7-001' && r.body.teams[0].count === 15 && r.body.teams[0].playing.length === 11, 'public team list for 2026');
+  r = await req('/api/reg/teams?year=2027');
+  ok(r.body.teams.length === 2 && r.body.teams[0].regNo === 'RPL7-001' && r.body.teams[0].count === 15 && r.body.teams[0].playing.length === 11, 'public team list for 2027');
   const pubTxt = JSON.stringify(r.body);
   ok(!pubTxt.includes('9820012345') && !pubTxt.includes('9876543210') && !pubTxt.includes('screenshot') && !pubTxt.includes('token') && !pubTxt.includes('status'), 'public list: no mobiles, screenshots, tokens or payment status');
-  ok((await req('/api/reg/years')).body.years.some(y => y.year === 2026 && y.count === 2), 'years endpoint lists 2026 (2 teams)');
+  ok((await req('/api/reg/years')).body.years.some(y => y.year === 2027 && y.count === 2), 'years endpoint lists 2027 (2 teams)');
 
   // --- admin security ---
   const t1 = (await req('/api/reg/teams')).body.teams[0];
@@ -138,19 +138,19 @@ const submit = (data, file, f, t) => req('/api/reg/submit', { body: form(data, f
   r = await req('/api/reg/qr'); ok(r.status === 200 && r.headers.get('content-type') === 'image/png', 'public QR served');
   ok((await req('/api/reg/config')).body.qr === true && (await req('/api/reg/config')).body.upiId === 'rpl.test@okaxis', 'form config shows UPI + QR once set');
   // CSV
-  r = await req('/api/admin/reg/export.csv?year=2026');
+  r = await req('/api/admin/reg/export.csv?year=2027');
   const csv = r.buf.toString('utf8');
-  ok(r.status === 200 && /text\/csv/.test(r.headers.get('content-type')) && /rpl-teams-2026\.csv/.test(r.headers.get('content-disposition')), 'CSV export (2026) downloads');
+  ok(r.status === 200 && /text\/csv/.test(r.headers.get('content-type')) && /rpl-teams-2027\.csv/.test(r.headers.get('content-disposition')), 'CSV export (2027) downloads');
   ok(csv.includes('Rohidas Royals XI') && csv.includes('Second Eleven') && csv.includes('Verified') && csv.includes('Rejected') && csv.includes('Substitute 4') && csv.includes('Playing 11'), 'CSV has both teams, statuses and Playing XI / substitutes columns');
   // --- new year: uniqueness per year ---
-  r = await req('/api/admin/reg/settings', { method: 'PUT', json: { year: 2027, season: 'RPL Season 8' } });
-  ok(r.body.year === 2027, 'admin switches registration year to 2027 / Season 8');
+  r = await req('/api/admin/reg/settings', { method: 'PUT', json: { year: 2028, season: 'RPL Season 8' } });
+  ok(r.body.year === 2028, 'admin switches registration year to 2028 / Season 8');
   r = await submit(team('Second Eleven'));
   ok(r.status === 200 && r.body.regNo === 'RPL8-001', 'same team name allowed in new year (RPL8-001)');
-  ok((await req('/api/reg/teams?year=2027')).body.teams.length === 1 && (await req('/api/reg/teams?year=2026')).body.teams.length === 2, 'year-wise lists separate (2026: 2, 2027: 1)');
-  ok((await req('/api/reg/years')).body.years.map(y => y.year).join(',') === '2027,2026', 'years dropdown data: 2027, 2026');
-  const c26 = (await req('/api/admin/reg/export.csv?year=2026')).buf.toString(), c27 = (await req('/api/admin/reg/export.csv?year=2027')).buf.toString(), call = (await req('/api/admin/reg/export.csv?year=all')).buf.toString();
-  ok(c26.trim().split('\r\n').length === 3 && c27.trim().split('\r\n').length === 2 && call.trim().split('\r\n').length === 4, 'CSV filter by year works (2026: 2, 2027: 1, all: 3)');
+  ok((await req('/api/reg/teams?year=2028')).body.teams.length === 1 && (await req('/api/reg/teams?year=2027')).body.teams.length === 2, 'year-wise lists separate (2027: 2, 2028: 1)');
+  ok((await req('/api/reg/years')).body.years.map(y => y.year).join(',') === '2028,2027', 'years dropdown data: 2028, 2027');
+  const c26 = (await req('/api/admin/reg/export.csv?year=2027')).buf.toString(), c27 = (await req('/api/admin/reg/export.csv?year=2028')).buf.toString(), call = (await req('/api/admin/reg/export.csv?year=all')).buf.toString();
+  ok(c26.trim().split('\r\n').length === 3 && c27.trim().split('\r\n').length === 2 && call.trim().split('\r\n').length === 4, 'CSV filter by year works (2027: 2, 2028: 1, all: 3)');
   // closed registration
   await req('/api/admin/reg/settings', { method: 'PUT', json: { open: false } });
   r = await submit(team('Late Team'));
@@ -164,7 +164,7 @@ const submit = (data, file, f, t) => req('/api/reg/submit', { body: form(data, f
   ok(list.teams.length === 3 && list.teams.find(t => t.id === id1).payment.status === 'verified' && list.teams.find(t => t.id === id1).name === 'Rohidas Royals XI', 'teams, edits and statuses survive SIGKILL restart');
   const shotAfter = (await req('/api/admin/reg/teams/' + id2 + '/screenshot')).buf;
   ok(shotAfter.length > 1000 && Buffer.compare(shotBefore, shotAfter) === 0, 'screenshot bytes identical after restart (stored in ' + (H.usePg ? 'Postgres bytea' : 'data dir') + ')');
-  ok((await req('/api/reg/config')).body.year === 2027 && (await req('/api/reg/qr')).status === 200, 'settings + QR survive restart');
+  ok((await req('/api/reg/config')).body.year === 2028 && (await req('/api/reg/qr')).status === 200, 'settings + QR survive restart');
   r = await submit(team('After Restart'));
   ok(r.body.regNo === 'RPL8-002', 'reg number counter continues after restart (RPL8-002)');
   // delete
@@ -179,7 +179,7 @@ const submit = (data, file, f, t) => req('/api/reg/submit', { body: form(data, f
   ok((await req('/api/reg/mine', { json: { tokens: 'nope' }, auth: false })).status === 400, '/api/reg/mine: bad body -> 400');
   r = await req('/api/admin/reg/teams?year=all');
   ok(!r.body.teams.some(t => t.id === id2) && r.headers.get('cache-control') === 'no-store', 'admin list (all years) no longer has deleted team, no-store');
-  r = await req('/api/reg/teams?year=2026', { auth: false });
+  r = await req('/api/reg/teams?year=2027', { auth: false });
   ok(!r.body.teams.some(t => t.name === 'Second Eleven') && r.headers.get('cache-control') === 'no-store', 'public team list no longer has deleted team, no-store');
   ok((await req('/api/reg/years', { auth: false })).headers.get('cache-control') === 'no-store' && (await req('/api/reg/t/' + tok1, { auth: false })).headers.get('cache-control') === 'no-store', 'years + private API: no-store');
   if (H.usePg) {

@@ -257,10 +257,10 @@ async function publicFlow(browser, label, ctxOpts, shotFile) {
   const [csvDl] = await Promise.all([a.waitForEvent('download'), a.click('#csvBtn')]);
   const csvPath = path.join(os.tmpdir(), 'rpl-teams.csv'); await csvDl.saveAs(csvPath);
   const csv = fs.readFileSync(csvPath, 'utf8');
-  ok(csvDl.suggestedFilename() === 'rpl-teams-2026.csv' && csv.includes('Rohidas Royals') && csv.includes('Verified') && csv.includes('Playing 1 (C)') && csv.includes('Substitute 4') && !csv.includes('Pay Later Renamed'), 'Export CSV (2026) has teams, split columns, not the deleted team');
+  ok(csvDl.suggestedFilename() === 'rpl-teams-2027.csv' && csv.includes('Rohidas Royals') && csv.includes('Verified') && csv.includes('Playing 1 (C)') && csv.includes('Substitute 4') && !csv.includes('Pay Later Renamed'), 'Export CSV (2027) has teams, split columns, not the deleted team');
   // settings: UPI + note
   await a.click('[data-ra="settings"]'); await a.waitForSelector('#sUpi');
-  ok(await a.inputValue('#sFee') === '7000' && await a.inputValue('#sPlay') === '11' && await a.inputValue('#sSubs') === '4' && await a.inputValue('#sYear') === '2026', 'settings show defaults (₹7000, 11 + 4, 2026)');
+  ok(await a.inputValue('#sFee') === '7000' && await a.inputValue('#sPlay') === '11' && await a.inputValue('#sSubs') === '4' && await a.inputValue('#sYear') === '2027', 'settings show defaults (₹7000, 11 + 4, 2027)');
   await a.fill('#sUpi', 'rplcricket@okicici'); await a.fill('#sPayee', 'RPL Committee');
   await Promise.all([a.waitForResponse(r => r.url().endsWith('/api/admin/reg/settings') && r.status() === 200), a.click('[data-ra="savesettings"]')]);
   await a.screenshot({ path: path.join(SHOTS, 'admin-teams.png') });
@@ -279,27 +279,27 @@ async function publicFlow(browser, label, ctxOpts, shotFile) {
   await sa.close();
   // new year
   await a.click('[data-ra="settings"]'); await a.waitForSelector('#sYear');
-  await a.fill('#sYear', '2027'); await a.fill('#sSeason', 'RPL Season 8');
+  await a.fill('#sYear', '2028'); await a.fill('#sSeason', 'RPL Season 8');
   await Promise.all([a.waitForResponse(r => r.url().endsWith('/api/admin/reg/settings') && r.status() === 200), a.click('[data-ra="savesettings"]')]);
   await pp.goto(URL + '/register'); await pp.waitForSelector('#f:not(.hide)');
-  ok((await pp.textContent('#seasonTxt')).includes('RPL Season 8 · 2027'), 'form follows new year / season');
+  ok((await pp.textContent('#seasonTxt')).includes('RPL Season 8 · 2028'), 'form follows new year / season');
   await fillForm(pp, 'Rohidas Royals', { pay: 'no' });
   const [ry] = await Promise.all([pp.waitForResponse(r => r.url().endsWith('/api/reg/submit')), pp.click('#submitBtn')]);
   await pp.waitForURL(/\/registration\//); await pp.waitForSelector('#details h2');
-  ok(ry.status() === 200 && (await pp.textContent('#details')).includes('RPL8-001'), 'same team name allowed in 2027 (RPL8-001)');
+  ok(ry.status() === 200 && (await pp.textContent('#details')).includes('RPL8-001'), 'same team name allowed in 2028 (RPL8-001)');
   // public teams page, year-wise
   await pp.goto(URL + '/teams'); await pp.waitForSelector('#tvList .tteam');
   const yearsOpt = await pp.$$eval('#tvYear option', os => os.map(o => o.value));
-  ok(yearsOpt.join(',') === '2027,2026', 'public /teams year dropdown: 2027, 2026');
-  ok((await pp.$$('#tvList .tteam')).length === 1, '/teams shows 2027 teams by default (1)');
-  await pp.selectOption('#tvYear', '2026'); await pp.waitForFunction(() => document.getElementById('tvSummary').innerText.includes('2026'));
+  ok(yearsOpt.join(',') === '2028,2027', 'public /teams year dropdown: 2028, 2027');
+  ok((await pp.$$('#tvList .tteam')).length === 1, '/teams shows 2028 teams by default (1)');
+  await pp.selectOption('#tvYear', '2027'); await pp.waitForFunction(() => document.getElementById('tvSummary').innerText.includes('2027'));
   const txt = await pp.textContent('#tvList');
-  ok((await pp.$$('#tvList .tteam')).length === n - 1 && txt.includes('Playing XI (11)') && txt.includes('Substitutes (4)') && txt.includes('15 players'), '/teams?year=2026 lists teams with Playing XI / subs and count');
+  ok((await pp.$$('#tvList .tteam')).length === n - 1 && txt.includes('Playing XI (11)') && txt.includes('Substitutes (4)') && txt.includes('15 players'), '/teams?year=2027 lists teams with Playing XI / subs and count');
   ok(!txt.includes('9820012345') && !txt.includes('9876543210') && !(await pp.content()).includes('screenshot'), '/teams shows no mobile numbers or screenshots');
-  ok(pp.url().includes('year=2026'), '/teams URL keeps ?year=');
+  ok(pp.url().includes('year=2027'), '/teams URL keeps ?year=');
   await pp.screenshot({ path: path.join(SHOTS, 'teams-public.png'), fullPage: false });
   // home page = registration only: big Register CTA, Teams-by-year list, small Admin Login; no scoring links
-  await pp.goto(URL + '/'); await pp.waitForFunction(() => document.getElementById('regCtaSub').textContent.includes('2027'));
+  await pp.goto(URL + '/'); await pp.waitForFunction(() => document.getElementById('regCtaSub').textContent.includes('2028'));
   const lay = await pp.evaluate(() => {
     const y = (sel) => document.querySelector(sel).getBoundingClientRect().top + scrollY;
     const cta = document.getElementById('regCta'), adm = document.getElementById('adminLink');
@@ -309,7 +309,7 @@ async function publicFlow(browser, label, ctxOpts, shotFile) {
       hasTabs: !!document.querySelector('.tabs'), hasScoreLink: links.some(h => h === '/score' || h.startsWith('/score/') || h.includes('Live') || h.includes('score')),
       bodyHasLive: /\bLive\b|Scorecard|No live match|Share score/i.test(document.body.innerText) };
   });
-  ok(lay.cta < lay.teams && lay.cta < 80 && lay.ctaH >= 100 && lay.ctaHref === '/register' && lay.ctaText.includes('Register Your Team') && lay.ctaText.includes('RPL Season 8 · 2027 · Entry fee ₹7,000'), 'home: big "Register Your Team" section at the top (season, year, fee)');
+  ok(lay.cta < lay.teams && lay.cta < 80 && lay.ctaH >= 100 && lay.ctaHref === '/register' && lay.ctaText.includes('Register Your Team') && lay.ctaText.includes('RPL Season 8 · 2028 · Entry fee ₹7,000'), 'home: big "Register Your Team" section at the top (season, year, fee)');
   ok(lay.admin > lay.teams && lay.last && lay.adminHref === '/admin' && lay.adminFont <= 14, 'home: small "Admin Login" link at the very bottom');
   ok(!lay.hasTabs && !lay.hasScoreLink && !lay.bodyHasLive, 'home: no scoring tabs/links/content');
   await pp.waitForSelector('#v-teams .tteam');
@@ -327,7 +327,7 @@ async function publicFlow(browser, label, ctxOpts, shotFile) {
   await a.click('[data-ra="settings"]'); await a.waitForSelector('#sOpen'); await a.check('#sOpen');
   await Promise.all([a.waitForResponse(r => r.url().endsWith('/api/admin/reg/settings') && r.status() === 200), a.click('[data-ra="savesettings"]')]);
   // watermark + logo on every page
-  const tok = (await (await fetch(URL + '/api/reg/teams?year=2026')).json()).teams.length && JSON.parse(await a.evaluate(async () => JSON.stringify((await (await fetch('/api/admin/reg/teams?year=2026')).json()).teams[0].token)));
+  const tok = (await (await fetch(URL + '/api/reg/teams?year=2027')).json()).teams.length && JSON.parse(await a.evaluate(async () => JSON.stringify((await (await fetch('/api/admin/reg/teams?year=2027')).json()).teams[0].token)));
   for (const [pg, u] of [[pp, '/'], [pp, '/register'], [pp, '/teams'], [pp, '/registration/' + tok], [a, '/admin'], [pp, '/score'], [a, '/score/admin']]) {
     await pg.goto(URL + u); await pg.waitForLoadState('networkidle');
     const w = await watermarkOk(pg);
