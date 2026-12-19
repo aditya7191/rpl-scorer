@@ -1,4 +1,6 @@
 /* Shared rendering for public + admin pages */
+/* Player name from a stored entry: plain string (normal) or {name} object (safe for any record shape). */
+window.RPLPN = (x) => (x && typeof x === 'object' ? String(x.name || '') : String(x == null ? '' : x));
 window.UI = (function () {
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function chip(l) {

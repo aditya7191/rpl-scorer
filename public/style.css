@@ -130,3 +130,36 @@ input[readonly]{opacity:.75}
 .cd-sec .cd-num{color:var(--acc)}
 .cd-done{font-size:22px;font-weight:900;color:#fde68a;padding:8px 0}
 @media (max-width:340px){.cd-num{font-size:24px}}
+
+/* register: per-player card (name + Panchayat + photo) */
+.pneed{margin-top:8px;padding:8px 10px;border-radius:10px;background:#0b1222;border:1px solid #334155;font-size:13px}
+.pcopy{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.pcopy .sbtn{padding:8px 12px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer}
+.pcopy .mut{font-size:12px}
+.pcard{background:#0b1222;border:1px solid #334155;border-radius:12px;padding:10px;margin:8px 0}
+.pcard .prow{margin-bottom:4px}
+.pcard .pgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:8px;margin-top:6px}
+.plab{display:block;font-size:12px;font-weight:700;color:var(--mut);margin:0 0 3px}
+.pcard .pgrid input{padding:9px 10px;font-size:15px}
+.pphoto{display:flex;align-items:center;gap:10px;margin-top:8px;padding:8px;border-radius:10px;border:1px dashed #475569}
+.pphoto.ok{border:1px solid var(--grn);background:rgba(34,197,94,.07)}
+.pthumb{flex:none;width:58px;height:58px;border-radius:10px;background:#1e293b;display:flex;align-items:center;justify-content:center;font-size:24px;overflow:hidden}
+.pthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.pph-r{min-width:0;flex:1}
+.pbtn{display:inline-block;padding:8px 12px;border-radius:10px;background:var(--acc);color:#111;font-weight:800;font-size:14px;cursor:pointer;margin:0}
+.pphoto.ok .pbtn{background:#334155;color:var(--txt)}
+.pbtn.bad{outline:2px solid var(--red)}
+.phinput{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+.pst{font-size:12px;font-weight:700;margin-top:5px;color:#fca5a5}
+.pphoto.ok .pst{color:#86efac}
+/* admin: player photos */
+.apl{display:flex;flex-direction:column;gap:6px}
+.aprow{display:flex;align-items:center;gap:10px;background:#0b1222;border-radius:10px;padding:6px 8px}
+.apimg{flex:none;width:52px;height:52px;border-radius:8px;overflow:hidden;background:#1e293b;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:11px;text-align:center}
+.apimg img{width:100%;height:100%;object-fit:cover;display:block}
+.apno{flex:none;width:26px;height:26px;border-radius:13px;background:#334155;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px}
+.apno.sub{background:#713f12}
+.apinfo{min-width:0;flex:1}
+.apinfo b{display:block;font-size:14px;overflow-wrap:anywhere}
+.apinfo .mut{font-size:12px}
+.pphoto.bad{border:1px solid var(--red);background:rgba(239,68,68,.08)}
