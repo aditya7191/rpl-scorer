@@ -4,7 +4,7 @@
 
 const DEFAULT_SETTINGS = Object.freeze({
   open: true,
-  year: 2026,         // registration year; every team is tied to a year (team names are unique per year)
+  year: 2027,         // registration year (RPL Season 7 is on 9 & 10 Jan 2027); every team is tied to a year (team names are unique per year)
   season: 'RPL Season 7',
   fee: 7000,          // entry fee per team in rupees (0 = hide)
   upiId: '',          // shown on the form only when set
@@ -60,7 +60,7 @@ function normalizeSettings(input, prev) {
   if (i.open !== undefined) out.open = i.open === true || i.open === 'true' || i.open === 1 || i.open === '1';
   if (i.year !== undefined) {
     const y = toInt(i.year);
-    if (!Number.isFinite(y) || y < 2015 || y > 2100) return { error: 'Year must be like 2026' };
+    if (!Number.isFinite(y) || y < 2015 || y > 2100) return { error: 'Year must be like 2027' };
     out.year = y;
   }
   if (i.season !== undefined) {

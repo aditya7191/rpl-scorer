@@ -14,7 +14,7 @@ const good = () => ({ teamName: '  Rohidas   Royals ', captainName: 'Aditya Sola
 
 (async () => {
   // ---- settings ----
-  ok(S.fee === 7000 && S.upiId === '' && S.playingCount === 11 && S.subsCount === 4 && S.year === 2026 && S.season === 'RPL Season 7' && S.open, 'defaults: fee 7000, UPI empty, 11 + 4 players, year 2026, RPL Season 7, open');
+  ok(S.fee === 7000 && S.upiId === '' && S.playingCount === 11 && S.subsCount === 4 && S.year === 2027 && S.season === 'RPL Season 7' && S.open, 'defaults: fee 7000, UPI empty, 11 + 4 players, year 2027, RPL Season 7, open');
   let r = V.normalizeSettings({ fee: '5000', upiId: 'rpl.cricket@okaxis', year: '2027', season: 'RPL Season 8', playingCount: '8', subsCount: '2', open: false }, S);
   ok(!r.error && r.settings.fee === 5000 && r.settings.year === 2027 && r.settings.playingCount === 8 && r.settings.subsCount === 2 && r.settings.open === false, 'settings update ok');
   ok(V.normalizeSettings({ upiId: 'not a upi' }, S).error, 'bad UPI rejected');
@@ -75,7 +75,7 @@ const good = () => ({ teamName: '  Rohidas   Royals ', captainName: 'Aditya Sola
   const long = await renderThankYou({ season: 'RPL Season 7', teamName: 'Ghatkopar Super Strikers Eleven Club XI', captain: 'Venkataraman Subramaniam Iyer Long', vc: 'Mohammed Abdul Rehman Khan Long', regNo: 'RPL7-999' });
   ok((await sharp(long).metadata()).width === 1080, 'card renders long names');
   // ---- CSV ----
-  const tt = { ...V.buildTeam(V.validateTeam(good(), S).value, {}), regNo: 'RPL7-001', year: 2026, season: 'RPL Season 7', fee: 7000, created: '2026-10-05T17:30:00.000Z', updated: '2026-10-05T17:30:00.000Z',
+  const tt = { ...V.buildTeam(V.validateTeam(good(), S).value, {}), regNo: 'RPL7-001', year: 2027, season: 'RPL Season 7', fee: 7000, created: '2026-10-05T17:30:00.000Z', updated: '2026-10-05T17:30:00.000Z',
     payment: { done: true, status: 'verified', screenshotId: 'abc', utr: '412345678901', note: '=HYPERLINK("x")' } };
   const csv = V.teamsCsv([tt]);
   const lines = csv.replace(/^\ufeff/, '').trim().split('\r\n');
@@ -93,14 +93,14 @@ const good = () => ({ teamName: '  Rohidas   Royals ', captainName: 'Aditya Sola
   let L = await store.regLoad(); ok(L.teams.length === 0 && L.settings === null, 'storage (' + store.kind + '): empty at start');
   const img = { id: 'a'.repeat(32), mime: 'image/jpeg', data: out.data };
   const t1 = { ...tt, id: 't1', token: 'tok1'.repeat(6), nameKey: 'rohidas royals' };
-  await store.regCommit({ teams: [t1], images: [img], counters: { '2026:RPL7': 1 }, settings: { ...S, upiId: 'x@y' } });
+  await store.regCommit({ teams: [t1], images: [img], counters: { '2027:RPL7': 1 }, settings: { ...S, upiId: 'x@y' } });
   L = await store.regLoad();
-  ok(L.teams.length === 1 && L.teams[0].name === 'Rohidas Royals' && L.counters['2026:RPL7'] === 1 && L.settings.upiId === 'x@y', 'storage: team + counters + settings saved');
+  ok(L.teams.length === 1 && L.teams[0].name === 'Rohidas Royals' && L.counters['2027:RPL7'] === 1 && L.settings.upiId === 'x@y', 'storage: team + counters + settings saved');
   const gi = await store.getImage(img.id); ok(gi && gi.mime === 'image/jpeg' && Buffer.compare(gi.data, out.data) === 0, 'storage: image bytes round-trip exactly');
   if (H.usePg) {
     let dup = null; try { await store.regCommit({ teams: [{ ...t1, id: 't2', token: 'tok2'.repeat(6) }] }); } catch (e) { dup = e; }
     ok(dup && dup.code === '23505', 'Postgres: unique (year, name) enforced by DB too');
-    await store.regCommit({ teams: [{ ...t1, id: 't3', token: 'tok3'.repeat(6), year: 2027 }] });
+    await store.regCommit({ teams: [{ ...t1, id: 't3', token: 'tok3'.repeat(6), year: 2028 }] });
     ok((await store.regLoad()).teams.length === 2, 'Postgres: same name allowed in another year');
     await store.regCommit({ deleteTeamIds: ['t3'] });
   }
