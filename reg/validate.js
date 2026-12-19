@@ -192,6 +192,7 @@ function validateTeam(body, settings, opts = {}) {
     else seen.set(k, f);
   }
   if (!opts.admin) {
+    if (b.rulesAccepted !== true) errors.rulesAccepted = 'Please read and accept the tournament rules (નિયમો અને શરતો સ્વીકારવા જરૂરી છે)';
     const pd = String(b.paymentDone || '').toLowerCase();
     if (pd !== 'yes' && pd !== 'no') errors.paymentDone = 'Select if payment is done (Yes / No)';
     v.paymentDone = pd === 'yes';
