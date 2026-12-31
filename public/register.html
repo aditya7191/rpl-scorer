@@ -3,7 +3,7 @@
 <title>Team Registration - RPL (Rohidas Premier League)</title><meta name="theme-color" content="#f59e0b">
 <meta name="description" content="Register your team for Rohidas Premier League (RPL) box cricket.">
 <link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
-<link rel="stylesheet" href="/style.css"></head>
+<link rel="stylesheet" href="/style.css"><style>.duplicate-warning{margin:12px 0;padding:14px;border:2px solid #f87171;border-radius:10px;background:#450a0a;color:#fff;font-size:16px;line-height:1.5}#submitBtn:disabled{opacity:.55;cursor:not-allowed}</style></head>
 <body>
 <header><a class="brand" href="/"><img src="/logo-128.png" alt="RPL logo" width="42" height="42"><h1>RPL Registration<small>Rohidas Premier League · Box Cricket</small></h1></a>
 <div class="hdr-r"><a class="pill" href="/teams">👥 Teams</a></div></header>
@@ -40,8 +40,9 @@
     <div class="card">
       <h3>1. Team</h3>
       <label for="teamName">Team name <span class="req">*</span> <span class="hi">ટીમનું નામ</span></label>
-      <input id="teamName" name="teamName" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="e.g. Rohidas Royals">
+      <select id="teamName" name="teamName" required><option value="" disabled selected>-- Select your team / તમારી ટીમ પસંદ કરો --</option></select>
       <div class="ferr" data-err="teamName"></div><span class="hint" id="nameOk"></span>
+      <div id="duplicateName" class="duplicate-warning hide" role="alert"><div><b>This team has already filled the form. You cannot fill it again.</b></div><div lang="gu"><b>આ ટીમનું ફોર્મ પહેલેથી ભરાઈ ગયું છે. તમે ફરીથી ફોર્મ ભરી શકતા નથી.</b></div><div style="margin-top:4px">For changes, please contact the organisers. <span lang="gu">/ ફેરફાર માટે કૃપા કરીને આયોજકોનો સંપર્ક કરો.</span></div></div>
       <label style="margin-top:14px">Team logo <span class="req">*</span> <span class="hi">ટીમનો લોગો</span></label>
       <div class="pphoto logobox" id="logoBox"><div class="pthumb logothumb" id="logoThumb"><span aria-hidden="true">🛡️</span></div>
       <div class="pph-r"><div class="mut" style="font-size:12px;margin-bottom:5px">PNG / JPG / WEBP logo of your team</div>
@@ -183,6 +184,7 @@
       </div>
     </div>
 
+    <div id="duplicateSubmit" class="duplicate-warning hide" role="alert"><div><b>This team has already filled the form. You cannot fill it again.</b></div><div lang="gu"><b>આ ટીમનું ફોર્મ પહેલેથી ભરાઈ ગયું છે. તમે ફરીથી ફોર્મ ભરી શકતા નથી.</b></div><div style="margin-top:4px">For changes, please contact the organisers. <span lang="gu">/ ફેરફાર માટે કૃપા કરીને આયોજકોનો સંપર્ક કરો.</span></div></div>
     <button class="big" id="submitBtn" type="submit">🏏 Register Team</button>
     <div class="mut" style="text-align:center;margin:12px 0 24px">Your details are only seen by RPL organisers. Mobile numbers are never shown publicly.</div>
   </form>
@@ -191,6 +193,70 @@
 <script src="/reg-common.js"></script>
 <script>
 const { $, esc, rupees, toast } = RC;
+let teamOptionsData = [], duplicateTeam = null, nameCheckSeq = 0;
+function syncSubmitButton() { $('submitBtn').disabled = busy || duplicateTeam !== null; }
+function clearDuplicate() {
+  duplicateTeam = null;
+  $('duplicateName').classList.add('hide');
+  $('duplicateSubmit').classList.add('hide');
+  syncSubmitButton();
+}
+function showDuplicate(name, both) {
+  duplicateTeam = name;
+  $('nameOk').textContent = '';
+  $('duplicateName').classList.remove('hide');
+  if (both) $('duplicateSubmit').classList.remove('hide');
+  syncSubmitButton();
+}
+function renderTeamOptions(options) {
+  const sel = $('teamName'), selected = sel.value;
+  teamOptionsData = options;
+  const placeholder = document.createElement('option');
+  placeholder.value = ''; placeholder.disabled = true;
+  placeholder.textContent = '-- Select your team / તમારી ટીમ પસંદ કરો --';
+  const nodes = [placeholder];
+  for (const t of options) {
+    const o = document.createElement('option');
+    o.value = t.name;
+    o.textContent = t.name + (t.registered ? ' (already registered / ફોર્મ ભરાઈ ગયું છે)' : '');
+    o.disabled = !!t.registered;
+    nodes.push(o);
+  }
+  sel.replaceChildren(...nodes);
+  sel.value = selected || '';
+}
+function markTeamRegistered(name) {
+  const t = teamOptionsData.find(t => t.name === name);
+  if (t && !t.registered) { t.registered = true; renderTeamOptions(teamOptionsData); }
+}
+async function checkSelectedTeam() {
+  const v = $('teamName').value;
+  const seq = ++nameCheckSeq;
+  if (!v) { $('nameOk').textContent = ''; return; }
+  const t = teamOptionsData.find(t => t.name === v);
+  if (t && t.registered) showDuplicate(v, false);
+  try {
+    const r = await RC.getJSON('/api/register/check?name=' + encodeURIComponent(v));
+    if (seq !== nameCheckSeq || $('teamName').value !== v) return;
+    if (r.exists) {
+      showDuplicate(v, false);
+      markTeamRegistered(v);
+    } else {
+      clearDuplicate();
+      const current = teamOptionsData.find(t => t.name === v);
+      if (current && current.registered) { current.registered = false; renderTeamOptions(teamOptionsData); }
+      $('nameOk').textContent = '✅ Name available';
+    }
+  } catch (e) { /* The server always checks again when submitting. */ }
+}
+window.addEventListener('pageshow', async (ev) => {
+  if (!ev.persisted || !cfg) return;
+  try {
+    const r = await RC.getJSON('/api/reg/team-options');
+    renderTeamOptions(r.teams);
+    checkSelectedTeam();
+  } catch (e) { /* ignore */ }
+});
 let cfg = null, payDone = null, shotFile = null, busy = false;
 
 function payBox(c) {
@@ -414,7 +480,7 @@ function setPhotoState(slot, file) {
 function validate(d) {
   const e = {};
   const put = (k, m) => { if (m) e[k] = m; };
-  put('teamName', checkName(d.teamName, 'Team name'));
+  put('teamName', teamOptionsData.some(t => t.name === d.teamName) ? '' : 'Team name is required. Please select your team from the list. / કૃપા કરીને યાદીમાંથી તમારી ટીમ પસંદ કરો.');
   put('captainName', checkName(d.captainName, 'Captain name'));
   put('vcName', checkName(d.vcName, 'Vice-captain name'));
   if (!mobileOk(d.captainMobile)) e.captainMobile = 'Enter a valid 10-digit mobile number';
@@ -450,10 +516,14 @@ $('f').addEventListener('input', (ev) => {
 });
 $('payYes').onclick = () => setPay(true);
 $('payNo').onclick = () => setPay(false);
-$('teamName').addEventListener('blur', async () => {
-  const v = $('teamName').value.trim(); $('nameOk').textContent = '';
-  if (!v || checkName(v, 'x')) return;
-  try { const r = await RC.getJSON('/api/reg/name-check?name=' + encodeURIComponent(v)); if (r.available) $('nameOk').textContent = '✅ Name available'; else showErr('teamName', r.error); } catch (e) { /* ignore */ }
+$('teamName').addEventListener('change', () => {
+  clearDuplicate();
+  showErr('teamName', '');
+  $('nameOk').textContent = '';
+  checkSelectedTeam();
+});
+$('teamName').addEventListener('blur', () => {
+  if ($('teamName').value) checkSelectedTeam();
 });
 $('shot').addEventListener('change', async () => {
   const f = $('shot').files[0]; shotFile = null; showErr('screenshot', ''); $('preview').classList.add('hide');
@@ -550,6 +620,7 @@ $('copyPanchayat').onclick = () => {
 $('f').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   if (busy) return;
+  if (duplicateTeam !== null) { showDuplicate(duplicateTeam, true); $('duplicateSubmit').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   clearErrs();
   const d = collect();
   const errs = validate(d);
@@ -565,9 +636,17 @@ $('f').addEventListener('submit', async (ev) => {
     RC.remember({ token: r.token, regNo: r.regNo, team: d.teamName.trim(), when: Date.now() });
     location.href = r.url + '?new=1';
   } catch (e) {
-    if (e.body && e.body.errors) showErrs(e.body.errors, e.message);
+    if (e.status === 409) {
+      clearErrs();
+      markTeamRegistered(d.teamName);
+      if ($('teamName').value === d.teamName) {
+        ++nameCheckSeq;
+        showDuplicate(d.teamName, true);
+        $('duplicateSubmit').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    } else if (e.body && e.body.errors) showErrs(e.body.errors, e.message);
     else { $('errTop').textContent = e.message === 'Failed to fetch' ? 'No internet? Please check connection and try again.' : e.message; $('errTop').classList.remove('hide'); $('errTop').scrollIntoView({ behavior: 'smooth' }); }
-    busy = false; $('submitBtn').disabled = false; $('submitBtn').textContent = '🏏 Register Team';
+    busy = false; syncSubmitButton(); $('submitBtn').textContent = '🏏 Register Team';
   }
 });
 
@@ -578,7 +657,7 @@ $('f').addEventListener('submit', async (ev) => {
     $('mine').innerHTML = '<b>Already registered from this phone:</b>' + mine.map(m => '<div><a href="/registration/' + encodeURIComponent(m.token) + '">' + esc(m.regNo) + ' · ' + esc(m.team) + '</a></div>').join('');
     $('mine').classList.remove('hide');
   });
-  try { cfg = await RC.getJSON('/api/reg/config'); }
+  try { const [config, options] = await Promise.all([RC.getJSON('/api/reg/config'), RC.getJSON('/api/reg/team-options')]); cfg = config; renderTeamOptions(options.teams); }
   catch (e) { $('loading').textContent = 'Could not load. Check internet and refresh.'; return; }
   $('loading').classList.add('hide');
   if (!cfg.open) { $('closed').classList.remove('hide'); return; }

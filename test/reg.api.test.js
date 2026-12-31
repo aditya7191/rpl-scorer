@@ -13,7 +13,7 @@ const ok = (c, m) => { assert.ok(c, m); pass++; console.log('  ✓', m); };
 
 function start(extraEnv = {}) {
   return new Promise((res, rej) => {
-    srv = spawn('node', [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PORT, RPL_ADMIN_PASSWORD: PW, RPL_DATA_DIR: dataDir, RPL_PG_SCHEMA: schema, SESSION_SECRET: 's3', RPL_REG_RATE: '40/600', ...extraEnv } });
+    srv = spawn('node', ['--require', path.join(__dirname, 'legacy-team-list.js'), path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PORT, RPL_ADMIN_PASSWORD: PW, RPL_DATA_DIR: dataDir, RPL_PG_SCHEMA: schema, SESSION_SECRET: 's3', RPL_REG_RATE: '40/600', ...extraEnv } });
     let out = '';
     srv.stdout.on('data', d => { out += d; if (/running/.test(out)) res(out); });
     srv.stderr.on('data', d => process.stderr.write(d));

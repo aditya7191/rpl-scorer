@@ -8,9 +8,9 @@
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node test/engine.test.js && node test/reg.unit.test.js && node test/restart.test.js && node test/reg.api.test.js && node test/e2e.test.js && node test/reg.e2e.test.js",
+    "test": "node test/engine.test.js && node test/reg.unit.test.js && node test/restart.test.js && node test/reg.api.test.js && node test/e2e.test.js && node test/reg.e2e.test.js && node test/reg.dropdown.test.js",
     "import-json": "node scripts/import-json.js",
-    "test:reg": "node test/reg.unit.test.js && node test/reg.api.test.js && node test/reg.e2e.test.js"
+    "test:reg": "node test/reg.unit.test.js && node test/reg.api.test.js && node test/reg.e2e.test.js && node test/reg.dropdown.test.js"
   },
   "keywords": [],
   "author": "",

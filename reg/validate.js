@@ -35,6 +35,19 @@ function checkName(v, label, max = 40) {
 // Case/space-insensitive key used for uniqueness checks.
 const nameKey = (s) => cleanText(s).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 
+// Ignore punctuation for duplicate registrations without changing stored name keys.
+function duplicateTeamForms(s) {
+  const base = cleanText(s).toLowerCase();
+  const ignored = base.replace(/['’‘ʼ\x60.]/gu, '');
+  const separated = ignored.replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim().replace(/\s+/g, ' ');
+  const removed = base.replace(/[\p{P}\p{S}]/gu, '').replace(/\s+/g, ' ').trim();
+  return [...new Set([separated, removed, nameKey(s)].filter(Boolean))];
+}
+function sameTeamName(a, b) {
+  const other = duplicateTeamForms(b);
+  return duplicateTeamForms(a).some(k => other.includes(k));
+}
+
 // 10-digit Indian mobile. Accepts +91 / 91 / 0 prefix, spaces and dashes.
 function normalizeMobile(v) {
   let d = String(v == null ? '' : v).replace(/[\s\-().]/g, '');
@@ -262,5 +275,5 @@ function teamsCsv(teams) {
   return '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 
-module.exports = { DEFAULT_SETTINGS, cleanText, checkName, nameKey, normalizeMobile, seasonPrefix, regNo, normalizeSettings,
+module.exports = { sameTeamName, DEFAULT_SETTINGS, cleanText, checkName, nameKey, normalizeMobile, seasonPrefix, regNo, normalizeSettings,
   publicSettings, validateTeam, buildTeam, checkPanchayatName, checkPanchayatNumber, validatePanchayat, playerLabel, playerName, teamPlayers, sniffImage, teamsCsv, csvCell, istString, STATUS_LABEL };

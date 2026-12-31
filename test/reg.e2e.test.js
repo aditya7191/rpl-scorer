@@ -18,7 +18,7 @@ const ok = (c, m) => { assert.ok(c, m); pass++; console.log('  ✓', m); };
 
 function startServer() {
   return new Promise((res, rej) => {
-    srv = spawn('node', [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PORT, RPL_ADMIN_PASSWORD: PW, RPL_DATA_DIR: dataDir, RPL_PG_SCHEMA: schema, RPL_REG_RATE: '200/600' } });
+    srv = spawn('node', ['--require', path.join(__dirname, 'legacy-team-list.js'), path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PORT, RPL_ADMIN_PASSWORD: PW, RPL_DATA_DIR: dataDir, RPL_PG_SCHEMA: schema, RPL_REG_RATE: '200/600' } });
     srv.stdout.on('data', d => { if (/running/.test(d)) res(); });
     srv.stderr.on('data', d => process.stderr.write(d));
     srv.on('exit', c => c && rej(new Error('server exit ' + c)));
@@ -33,7 +33,16 @@ let playerPhoto = null;
 let teamLogo = null;
 async function fillForm(p, name, { pay = 'yes', file = null } = {}, opts = {}) {
   const [cap, vc] = CAPS[name.trim()] || ['Captain ' + name.trim().split(' ')[0], 'Vice ' + name.trim().split(' ')[0]];
-  await p.fill('#teamName', name);
+  await p.$eval('#teamName', (el, name) => {
+    const select = el;
+    const normalize = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+    const option = [...select.options].find(o => o.value === name) || [...select.options].find(o => o.value && normalize(o.value) === normalize(name));
+    if (!option && name) throw new Error('No team option: ' + name);
+    select.value = option ? option.value : '';
+    select.dispatchEvent(new Event('input', { bubbles: true }));
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    select.dispatchEvent(new Event('blur'));
+  }, name);
   if (!opts.noLogo) { await p.setInputFiles('#teamLogo', teamLogo); await p.waitForSelector('#logoBox.ok'); }
   await p.fill('#captainName', cap); await p.fill('#captainMobile', '98200 12345');
   await p.fill('#vcName', vc); await p.fill('#vcMobile', '+919876543210');
@@ -175,10 +184,19 @@ async function publicFlow(browser, label, ctxOpts, shotFile) {
   await p.goto(URL + '/register'); await p.waitForSelector('#f:not(.hide)'); await p.waitForSelector('#mine:not(.hide)');
   ok(await p.isVisible('#mine') && (await p.textContent('#mine')).includes(sub.regNo), label + ': form remembers registration on this phone');
   await fillForm(p, '  ' + TN.toUpperCase().replace(' ', '   ') + ' ', { pay: 'no' });
+  await p.waitForSelector('#duplicateName:not(.hide)');
+  ok(await p.$eval('#teamName', (el, tn) => [...el.options].some(o => o.value === tn && o.disabled && o.textContent.includes('already registered')), TN), label + ': registered team disabled in dropdown');
+  ok(await p.isDisabled('#submitBtn') && (await p.textContent('#duplicateName')).includes('This team has already filled the form.'), label + ': duplicate name error shown under team name');
+  // Simulate a page opened before the other registration: the server must still reject it.
+  const staleCheck = route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"exists":false}' });
+  await p.route('**/api/register/check**', staleCheck);
+  await p.$eval('#teamName', el => el.dispatchEvent(new Event('blur')));
+  await p.waitForFunction(() => !document.getElementById('submitBtn').disabled);
   const [r2] = await Promise.all([p.waitForResponse(r => r.url().endsWith('/api/reg/submit')), clickSubmit(p)]);
   ok(r2.status() === 409, label + ': duplicate team name -> 409');
-  await p.waitForSelector('#errTop:not(.hide)');
-  ok((await p.textContent('[data-err="teamName"]')).includes('already registered'), label + ': duplicate name error shown under team name');
+  await p.waitForSelector('#duplicateSubmit:not(.hide)');
+  ok(await p.isVisible('#duplicateName') && await p.isDisabled('#submitBtn'), label + ': server duplicate error shown in both places');
+  await p.unroute('**/api/register/check**', staleCheck);
   // fake image (image/png type but not an image): server refuses
   await fillForm(p, 'Fake Shot ' + label, { pay: 'yes', file: { name: 'fake.png', mimeType: 'image/png', buffer: Buffer.from('this is not really a png file at all') } });
   await p.waitForTimeout(300);

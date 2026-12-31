@@ -4,6 +4,14 @@ const crypto = require('crypto');
 const path = require('path');
 const multer = require('multer');
 const V = require('./validate.js');
+// Add or reorder teams only in reg/team-list.json; the form and server both use it.
+const TEAM_LIST = require('./team-list.json');
+const DUP_EN = 'This team has already filled the form. You cannot fill it again.';
+const DUP_GU = 'આ ટીમનું ફોર્મ પહેલેથી ભરાઈ ગયું છે. તમે ફરીથી ફોર્મ ભરી શકતા નથી.';
+const DUP_MSG = DUP_EN + ' ' + DUP_GU + ' For changes, please contact the organisers. / ફેરફાર માટે કૃપા કરીને આયોજકોનો સંપર્ક કરો.';
+const LIST_MSG = 'Please select your team from the list. / કૃપા કરીને યાદીમાંથી તમારી ટીમ પસંદ કરો.';
+const duplicateBody = () => ({ code: 'DUPLICATE_TEAM', error: DUP_MSG, errors: { teamName: DUP_MSG } });
+const listBody = () => ({ error: LIST_MSG, errors: { teamName: LIST_MSG } });
 const { processUpload, renderThankYou, processLogo, UploadError, MAX_INPUT_BYTES } = require('./image.js');
 const { zipStore } = require('./zip.js');
 
@@ -43,6 +51,16 @@ function createRegistration({ store, isAdmin, requireAdmin, env = process.env })
   const submitLimit = limiter(subMax, subWin);
   const globalLimit = limiter(parseInt(env.RPL_REG_GLOBAL_RATE, 10) || 300, 600000);
   const lookupLimit = limiter(120, 60000);
+  const checkLimit = limiter(300, 60000);
+  const teamExists = (name, cur = st.settings) => {
+    if (typeof name !== 'string' || !name.trim()) return false;
+    return st.teams.some(t => {
+      const sameSeason = Number(t.year) === Number(cur.year) ||
+        (Number(cur.year) === 2027 && String(t.season || '').trim() === 'RPL Season 7');
+      if (!sameSeason) return false;
+      return V.sameTeamName(t.name || t.nameKey || '', name);
+    });
+  };
 
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_INPUT_BYTES, files: 1, fields: 10, fieldSize: 20000, parts: 12 } });
   const oneFile = (field) => (req, res, next) => upload.single(field)(req, res, (err) => {
@@ -164,9 +182,17 @@ function createRegistration({ store, isAdmin, requireAdmin, env = process.env })
     app.get('/api/reg/name-check', rate(lookupLimit), (req, res) => {
       const r = V.checkName(req.query.name, 'Team name', 40);
       if (r.error) return res.json({ available: false, error: r.error });
-      const k = V.nameKey(r.value), y = st.settings.year;
-      const taken = st.teams.some(t => t.year === y && t.nameKey === k);
-      res.json({ available: !taken, error: taken ? 'This team name is already registered for ' + y + '. Choose another name.' : null });
+      const taken = teamExists(r.value);
+      res.json({ available: !taken, error: taken ? DUP_MSG : null });
+    });
+    app.get('/api/register/check', (req, res) => {
+      res.set('Cache-Control', 'no-store');
+      const wait = checkLimit(ipOf(req));
+      if (wait) { res.set('Retry-After', String(wait)); return res.status(429).json({ error: 'Too many tries. Please wait a minute.' }); }
+      res.json({ exists: teamExists(req.query.name) });
+    });
+    app.get('/api/reg/team-options', (req, res) => {
+      res.json({ teams: TEAM_LIST.map(name => ({ name, registered: teamExists(name) })) });
     });
     app.get('/api/reg/years', (req, res) => {
       const ys = years();
@@ -205,6 +231,9 @@ function createRegistration({ store, isAdmin, requireAdmin, env = process.env })
       if (!s.open) return res.status(403).json({ error: 'Registration is closed right now.' });
       let body;
       try { body = JSON.parse(req.body && req.body.data || '{}'); } catch (e) { return res.status(400).json({ error: 'Bad form data' }); }
+      const submittedName = body && typeof body === 'object' ? body.teamName : undefined;
+      if (teamExists(submittedName, s)) return res.status(409).json(duplicateBody());
+      if (typeof submittedName !== 'string' || !TEAM_LIST.includes(submittedName)) return res.status(400).json(listBody());
       const { value: v, errors } = V.validateTeam(body, s);
       if (v.paymentDone && !req.file && !errors.paymentDone) errors.screenshot = 'Please upload the payment screenshot';
       // every player needs Panchayat name + number and a photo (compulsory)
@@ -247,10 +276,8 @@ function createRegistration({ store, isAdmin, requireAdmin, env = process.env })
         const cur = st.settings;
         if (!cur.open) return { status: 403, body: { error: 'Registration is closed right now.' } };
         const year = cur.year, k = V.nameKey(v.name);
-        if (st.teams.some(t => t.year === year && t.nameKey === k)) {
-          const msg = 'Team name "' + v.name + '" is already registered for ' + year + '. Choose another name.';
-          return { status: 409, body: { error: msg, errors: { teamName: msg } } };
-        }
+        if (teamExists(v.name, cur)) return { status: 409, body: duplicateBody() };
+        if (!TEAM_LIST.includes(v.name)) return { status: 400, body: listBody() };
         const prefix = V.seasonPrefix(cur.season), ckey = year + ':' + prefix;
         const seq = (st.counters[ckey] || 0) + 1;
         const now = new Date().toISOString();
