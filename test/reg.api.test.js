@@ -114,13 +114,13 @@ const submit = (data, file, f, t) => req('/api/reg/submit', { body: form(data, f
 
   // --- public list ---
   r = await req('/api/reg/teams?year=2027');
-  ok(r.body.teams.length === 2 && r.body.teams[0].regNo === 'RPL7-001' && r.body.teams[0].count === 15 && r.body.teams[0].playing.length === 11, 'public team list for 2027');
+  ok(r.body.teams.length === 2 && r.body.teams[0].regNo === 'RPL7-001' && r.body.teams[0].playing === undefined && r.body.teams[0].captain === undefined, 'public team list for 2027 (names only)');
   const pubTxt = JSON.stringify(r.body);
   ok(!pubTxt.includes('9820012345') && !pubTxt.includes('9876543210') && !pubTxt.includes('screenshot') && !pubTxt.includes('token') && !pubTxt.includes('status'), 'public list: no mobiles, screenshots, tokens or payment status');
   ok((await req('/api/reg/years')).body.years.some(y => y.year === 2027 && y.count === 2), 'years endpoint lists 2027 (2 teams)');
 
   // --- admin security ---
-  const t1 = (await req('/api/reg/teams')).body.teams[0];
+  const t1 = (await req('/api/reg/t/' + tok1)).body.team;
   ok((await req('/api/admin/reg/teams', { auth: false })).status === 401, 'admin team list needs login (401)');
   ok((await req('/api/admin/reg/export.csv', { auth: false })).status === 401, 'CSV export needs login (401)');
   ok((await req('/api/admin/login', { json: { password: PW } })).status === 200, 'admin login');

@@ -3,7 +3,7 @@ window.TeamsView = function (root, opts) {
   opts = opts || {};
   const esc = RC.esc;
   root.innerHTML = '<div class="card"><div class="toolbar"><label style="margin:0" for="tvYear">Year</label><select id="tvYear"></select>' +
-    '<input id="tvQ" type="search" placeholder="Search team or player"></div><div class="mut" id="tvSummary" style="margin-top:8px"></div></div><div id="tvList"></div>';
+    '<input id="tvQ" type="search" placeholder="Search team"></div><div class="mut" id="tvSummary" style="margin-top:8px"></div></div><div id="tvList"></div>';
   const $ = (id) => root.querySelector('#' + id);
   let data = null;
   // Team logo (public). Older teams without a logo get a neat fallback badge with the team initials.
@@ -15,13 +15,10 @@ window.TeamsView = function (root, opts) {
   };
   function render() {
     const q = $('tvQ').value.trim().toLowerCase();
-    const teams = data.teams.filter(t => !q || [t.name, t.captain, t.vc].concat(t.playing, t.subs).map(RPLPN).some(x => x.toLowerCase().includes(q)));
-    const players = data.teams.reduce((a, t) => a + t.count, 0);
-    $('tvSummary').textContent = data.teams.length + ' team' + (data.teams.length === 1 ? '' : 's') + ' registered in ' + data.year + (data.season ? ' (' + data.season + ')' : '') + ' · ' + players + ' players';
+    const teams = data.teams.filter(t => !q || String(t.name).toLowerCase().includes(q));
+    $('tvSummary').textContent = data.teams.length + ' team' + (data.teams.length === 1 ? '' : 's') + ' registered in ' + data.year + (data.season ? ' (' + data.season + ')' : '');
     $('tvList').innerHTML = teams.length ? teams.map(t => '<div class="card tteam"><div class="row"><div class="tlogo-row">' + teamLogo(t) + '<h2>' + esc(t.name) + '</h2></div><span class="pill">' + esc(t.regNo) + '</span></div>' +
-      '<div class="mut">Captain: <b style="color:var(--txt)">' + esc(t.captain) + '</b> · VC: <b style="color:var(--txt)">' + esc(t.vc) + '</b> · ' + t.count + ' players</div>' +
-      '<h3>Playing XI (' + t.playing.length + ')</h3><ol class="list2">' + t.playing.map(RPLPN).map((p, i) => '<li>' + esc(p) + (i === 0 ? ' (C)' : i === 1 ? ' (VC)' : '') + '</li>').join('') + '</ol>' +
-      (t.subs.length ? '<h3>Substitutes (' + t.subs.length + ')</h3><ol class="list2" start="' + (t.playing.length + 1) + '">' + t.subs.map(RPLPN).map(p => '<li>' + esc(p) + '</li>').join('') + '</ol>' : '') + '</div>').join('')
+      '</div>').join('')
       : '<div class="card mut">' + (q ? 'No match for your search.' : 'No teams registered for ' + data.year + ' yet.') + '</div>';
   }
   async function load(year) {

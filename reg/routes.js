@@ -111,9 +111,11 @@ function createRegistration({ store, isAdmin, requireAdmin, env = process.env })
   const wrap = (fn) => (req, res) => Promise.resolve().then(() => fn(req, res)).catch(e => fail(res, e));
 
   // views
-  const publicTeam = (t) => ({ regNo: t.regNo, year: t.year, season: t.season, name: t.name, logo: !!t.logoImageId, captain: t.captain.name, vc: t.vc.name,
+  // Public list: only team name, reg no and logo. Player names are shown only to the admin and to the team's own private link.
+  const publicTeam = (t) => ({ regNo: t.regNo, year: t.year, season: t.season, name: t.name, logo: !!t.logoImageId });
+  const ownTeam = (t) => ({ ...publicTeam(t), captain: t.captain.name, vc: t.vc.name,
     playing: t.playing, subs: t.subs, count: t.playing.length + t.subs.length });
-  const privateTeam = (t) => ({ ...publicTeam(t), status: t.payment.status, statusLabel: V.STATUS_LABEL[t.payment.status], paymentDone: t.payment.done,
+  const privateTeam = (t) => ({ ...ownTeam(t), status: t.payment.status, statusLabel: V.STATUS_LABEL[t.payment.status], paymentDone: t.payment.done,
     hasScreenshot: !!t.payment.screenshotId, utr: t.payment.utr || '', created: t.created, fee: t.fee,
     canUploadPayment: t.payment.status !== 'verified' });
   const adminTeam = (t) => ({ ...t, statusLabel: V.STATUS_LABEL[t.payment.status], token: t.token });

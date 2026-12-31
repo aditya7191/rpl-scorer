@@ -344,7 +344,7 @@ async function publicFlow(browser, label, ctxOpts, shotFile) {
   ok((await pp.$$('#tvList .tteam')).length === 1, '/teams shows 2028 teams by default (1)');
   await pp.selectOption('#tvYear', '2027'); await pp.waitForFunction(() => document.getElementById('tvSummary').innerText.includes('2027'));
   const txt = await pp.textContent('#tvList');
-  ok((await pp.$$('#tvList .tteam')).length === n - 1 && txt.includes('Playing XI (11)') && txt.includes('Substitutes (4)') && txt.includes('15 players'), '/teams?year=2027 lists teams with Playing XI / subs and count');
+  ok((await pp.$$('#tvList .tteam')).length === n - 1 && !txt.includes('Playing XI') && !txt.includes('players'), '/teams?year=2027 lists team names only (no players)');
   ok(!txt.includes('9820012345') && !txt.includes('9876543210') && !(await pp.content()).includes('screenshot'), '/teams shows no mobile numbers or screenshots');
   ok(pp.url().includes('year=2027'), '/teams URL keeps ?year=');
   await pp.screenshot({ path: path.join(SHOTS, 'teams-public.png'), fullPage: false });
