@@ -1,57 +1,216 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>RPL Scorer - Rohidas Premier League</title><meta name="theme-color" content="#f59e0b">
+<title>RPL Live Score — Rohidas Premier League</title><meta name="theme-color" content="#0b1640">
 <link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
-<link rel="stylesheet" href="/style.css"></head>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/score-app.css"></head>
 <body>
-<header><a class="brand" href="/score"><img src="/logo-128.png" alt="RPL logo" width="42" height="42"><h1>RPL Scorer<small>Rohidas Premier League · Live</small></h1></a>
-<div class="hdr-r"><span id="conn" class="pill">...</span></div></header>
+<header>
+  <a class="brand" href="/score"><img src="/logo-128.png" alt="RPL logo" width="42" height="42">
+    <h1>RPL Live<small id="hdrSub">Rohidas Premier League · Season 7</small></h1>
+  </a>
+  <div class="hdr-r"><span id="conn" class="pill">...</span></div>
+</header>
 <div class="wrap">
-  <div class="tabs"><button data-tab="live" class="on">Live</button><button data-tab="card">Scorecard</button><button data-tab="past">Matches</button></div>
+  <div id="pinnedBanner"></div>
+  <div class="tabs" role="tablist">
+    <button data-tab="live" class="on">🔴 Live</button>
+    <button data-tab="card">📋 Scorecard</button>
+    <button data-tab="past">🏏 Matches</button>
+    <button data-tab="table">📊 Points</button>
+    <button data-tab="teams">🛡️ Teams</button>
+    <button data-tab="stats">🏆 Stats</button>
+    <button data-tab="more">ℹ️ More</button>
+  </div>
+
   <div id="v-live"></div>
+  <div id="v-live-extra"></div>
   <div id="v-card" class="hide"></div>
   <div id="v-past" class="hide"></div>
-  <div id="shareBox"><button class="big sec" id="shareBtn">📤 Share score (WhatsApp)</button>
-  <div class="mut" style="text-align:center;margin:14px 0">Score updates automatically. No need to refresh.</div></div>
-  <div class="foot"><a href="/score/admin" id="adminLink" class="adminlink">🔒 Admin Login</a>
-  <div class="credit">Developed by Aditya Solanki (Dipesh)</div></div>
+  <div id="v-table" class="hide"></div>
+  <div id="v-teams" class="hide"></div>
+  <div id="v-stats" class="hide"></div>
+  <div id="v-more" class="hide"></div>
+
+  <div id="shareBox">
+    <button class="big sec" id="shareBtn">📤 Share score (WhatsApp)</button>
+    <div class="mut" style="text-align:center;margin:12px 0">Score apne aap update hota hai · Refresh karne ki zaroorat nahi</div>
+  </div>
+  <div class="foot">
+    <a href="/score/admin" id="adminLink" class="adminlink">🔒 Scorer / Admin Login</a>
+    <div class="credit">Developed by Aditya Solanki (Dipesh)</div>
+  </div>
 </div>
-<script src="/engine.js"></script><script src="/ui.js"></script>
+<script src="/engine.js"></script>
+<script src="/ui.js"></script>
 <script>
-let live = null, viewing = null, tab = 'live';
-const $ = id => document.getElementById(id);
+const $ = id => document.getElementById(id), esc = UI.esc;
+let live = null, viewing = null, tab = 'live', hub = null, allMatches = [];
+let matchFilter = 'all', matchQuery = '', teamQuery = '', selTeam = null;
+let lbKey = 'orangeCap', statQuery = '', selPlayer = null, prevTab = 'stats';
+
+function renderPinned() {
+  const notices = (hub && hub.announcements || []).filter(a => a.pinned);
+  $('pinnedBanner').innerHTML = notices.slice(0, 2).map(a =>
+    '<div class="notice"><b>📌 ' + esc(a.title) + '</b> ' + esc(a.body) + '</div>'
+  ).join('');
+  if (hub && hub.tournament) {
+    $('hdrSub').textContent = (hub.tournament.name || 'Rohidas Premier League') + ' · ' + (hub.tournament.season || 'Season 7');
+  }
+}
+
+function renderLiveExtra() {
+  if (!hub) { $('v-live-extra').innerHTML = ''; return; }
+  let h = '';
+  const fx = UI.fixturesList(hub.fixtures);
+  if (fx) h += fx;
+  if (hub.sponsors && hub.sponsors.length) {
+    h += '<div class="card"><h3>🤝 Sponsors</h3><div class="chips">' +
+      hub.sponsors.map(s => '<span class="pill pnk">' + esc(s.name) + '</span>').join('') + '</div></div>';
+  }
+  $('v-live-extra').innerHTML = h;
+}
+
+function renderPast() {
+  const q = matchQuery.trim().toLowerCase();
+  let html = '<input class="search" id="mSearch" placeholder="🔍 Search team or match..." value="' + esc(matchQuery) + '">' +
+    '<div class="filter-row">' +
+    [['all', 'All'], ['live', 'Live'], ['upcoming', 'Upcoming'], ['done', 'Completed']].map(([k, l]) =>
+      '<button class="' + (matchFilter === k ? 'on' : '') + '" data-mf="' + k + '">' + l + '</button>'
+    ).join('') + '</div>';
+
+  if (matchFilter === 'all' || matchFilter === 'upcoming') {
+    const fxs = ((hub && hub.fixtures) || []).filter(f => !f.matchId && f.status === 'scheduled' && (!q || f.teamA.toLowerCase().includes(q) || f.teamB.toLowerCase().includes(q)));
+    if (fxs.length) html += UI.fixturesList(fxs);
+  }
+  if (matchFilter !== 'upcoming') {
+    const filtered = allMatches.filter(m => {
+      if (matchFilter === 'live' && m.status !== 'live') return false;
+      if (matchFilter === 'done' && m.status !== 'done') return false;
+      if (q && !(m.teamA.toLowerCase().includes(q) || m.teamB.toLowerCase().includes(q) || (m.group || '').toLowerCase().includes(q))) return false;
+      return true;
+    });
+    html += UI.matchList(filtered);
+  }
+  $('v-past').innerHTML = html;
+  const ms = $('mSearch');
+  if (ms) ms.oninput = () => { matchQuery = ms.value; renderPast(); };
+}
+
+function renderTeams() {
+  if (selTeam) {
+    $('v-teams').innerHTML = UI.teamDetail(selTeam, hub, allMatches);
+    const b = $('backTeams'); if (b) b.onclick = () => { selTeam = null; renderTeams(); };
+    return;
+  }
+  $('v-teams').innerHTML = '<input class="search" id="tSearch" placeholder="🔍 Search team or group..." value="' + esc(teamQuery) + '">' + UI.teamsGrid(hub, teamQuery);
+  const ts = $('tSearch');
+  if (ts) ts.oninput = () => { teamQuery = ts.value; renderTeams(); };
+}
+
+function renderStats() {
+  if (selPlayer) {
+    $('v-stats').innerHTML = UI.playerDetail(selPlayer.name, selPlayer.team, hub);
+    const b = $('backStats'); if (b) b.onclick = () => { selPlayer = null; show(prevTab); };
+    return;
+  }
+  const tabs = [
+    ['orangeCap', '🧡 Orange Cap'], ['purpleCap', '💜 Purple Cap'], ['mvp', '⭐ MVP'],
+    ['boundaries', '💥 4s/6s'], ['bestSR', '⚡ Strike Rate'], ['bestEcon', '🎯 Economy'], ['momAwards', '🏆 MoM']
+  ];
+  $('v-stats').innerHTML = '<input class="search" id="pSearch" placeholder="🔍 Search player or team..." value="' + esc(statQuery) + '">' +
+    '<div class="lb-tabs">' + tabs.map(([k, l]) => '<button class="' + (lbKey === k ? 'on' : '') + '" data-lb="' + k + '">' + l + '</button>').join('') + '</div>' +
+    UI.leaderboards(hub, lbKey, statQuery);
+  const ps = $('pSearch');
+  if (ps) ps.oninput = () => { statQuery = ps.value; renderStats(); };
+}
+
 function render() {
+  renderPinned();
   $('v-live').innerHTML = UI.live(live);
+  renderLiveExtra();
   $('v-card').innerHTML = (viewing ? '<button class="big sec" id="backLive">← Back to live match</button>' : '') + UI.scorecard(viewing || live);
   const b = $('backLive'); if (b) b.onclick = () => { viewing = null; render(); };
+  if (tab === 'table') $('v-table').innerHTML = UI.pointsTable(hub);
+  if (tab === 'teams') renderTeams();
+  if (tab === 'stats') renderStats();
+  if (tab === 'more') $('v-more').innerHTML = UI.moreInfo(hub);
 }
+
 async function loadPast() {
-  const list = await (await fetch('/api/matches')).json();
-  $('v-past').innerHTML = UI.matchList(list);
+  allMatches = await (await fetch('/api/matches')).json();
+  if (tab === 'past') renderPast();
+  if (tab === 'teams' && selTeam) renderTeams();
 }
+
+async function loadHub() {
+  try {
+    hub = await (await fetch('/api/score/hub')).json();
+    render();
+    if (tab === 'past') renderPast();
+  } catch (_) {}
+}
+
 function show(t) {
   tab = t;
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-  ['live', 'card', 'past'].forEach(x => $('v-' + x).classList.toggle('hide', x !== t));
-  $('shareBox').classList.toggle('hide', t === 'past');
+  ['live', 'card', 'past', 'table', 'teams', 'stats', 'more'].forEach(x => $('v-' + x).classList.toggle('hide', x !== t));
+  $('v-live-extra').classList.toggle('hide', t !== 'live');
+  $('shareBox').classList.toggle('hide', t !== 'live' && t !== 'card');
   if (t === 'past') loadPast();
+  if (t === 'table' || t === 'teams' || t === 'stats' || t === 'more') {
+    if (!hub) loadHub(); else render();
+  }
+  window.scrollTo(0, 0);
 }
-document.querySelector('.tabs').onclick = e => { if (e.target.dataset.tab) show(e.target.dataset.tab); };
-$('v-past').onclick = async e => {
-  const c = e.target.closest('[data-mid]'); if (!c) return;
-  const r = await fetch('/api/matches/' + encodeURIComponent(c.dataset.mid));
+
+document.querySelector('.tabs').onclick = e => {
+  if (e.target.dataset.tab) { selTeam = null; selPlayer = null; show(e.target.dataset.tab); }
+};
+
+async function openMatch(id) {
+  const r = await fetch('/api/matches/' + encodeURIComponent(id));
   if (!r.ok) { UI.toast('This match is not available any more'); return loadPast(); }
   viewing = await r.json();
   if (live && viewing.id === live.id) viewing = null;
   render(); show('card');
-};
+}
+
+document.body.addEventListener('click', e => {
+  const mf = e.target.closest('[data-mf]');
+  if (mf) { matchFilter = mf.dataset.mf; return renderPast(); }
+  const lb = e.target.closest('[data-lb]');
+  if (lb) { lbKey = lb.dataset.lb; return renderStats(); }
+  const pl = e.target.closest('[data-player]');
+  if (pl) { prevTab = tab; selPlayer = { name: pl.dataset.player, team: pl.dataset.pteam || '' }; show('stats'); return; }
+  const tm = e.target.closest('[data-team]');
+  if (tm) { selTeam = tm.dataset.team; if (!allMatches.length) loadPast(); show('teams'); return; }
+  const mid = e.target.closest('[data-mid]');
+  if (mid) { return openMatch(mid.dataset.mid); }
+});
+
 $('shareBtn').onclick = () => UI.share(tab === 'card' && viewing ? viewing : live);
-UI.connect(st => { live = st; render(); if (tab === 'past') loadPast(); },
+
+// Support direct shareable match link: /score?match=<id>
+const urlMatch = new URLSearchParams(location.search).get('match');
+if (urlMatch) openMatch(urlMatch);
+
+loadHub();
+UI.connect(
+  st => {
+    const prevDone = live && live.status === 'done';
+    live = st;
+    render();
+    if (tab === 'past') loadPast();
+    if ((st && st.status === 'done' && !prevDone) || (tab !== 'live' && tab !== 'card')) loadHub();
+  },
   ok => { $('conn').textContent = ok ? '● Live' : '...'; $('conn').title = ok ? 'Connected' : 'Reconnecting'; },
   id => {
     if (viewing && viewing.id === id) { viewing = null; UI.toast('This match was deleted'); }
     if (live && live.id === id) live = null;
-    render(); if (tab === 'past') loadPast();
-  });
+    render(); loadPast(); loadHub();
+  },
+  () => loadHub()
+);
 </script>
 </body></html>

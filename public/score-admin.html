@@ -1,35 +1,78 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>RPL Scorer - Admin</title><meta name="theme-color" content="#f59e0b">
+<title>RPL Scorer — Admin</title><meta name="theme-color" content="#0b1640">
 <link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
-<link rel="stylesheet" href="/style.css"></head>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/score-app.css"></head>
 <body>
-<header><a class="brand" href="/score/admin"><img src="/logo-128.png" alt="RPL logo" width="42" height="42"><h1>RPL Scorer Admin<small>Rohidas Premier League · Scoring</small></h1></a><button id="logout" class="pill hide" style="border:0">Logout</button></header>
+<header>
+  <a class="brand" href="/score/admin"><img src="/logo-128.png" alt="RPL logo" width="42" height="42">
+    <h1>RPL Scorer Admin<small>Rohidas Premier League · Scoring &amp; Tournament</small></h1>
+  </a>
+  <div class="hdr-r">
+    <a href="/score" class="pill blu" target="_blank">Public ↗</a>
+    <button id="logout" class="pill hide" style="border:0;cursor:pointer">Logout</button>
+  </div>
+</header>
 <div class="wrap">
   <div id="login" class="card hide">
     <h2>Admin login</h2>
     <label>Password</label><input id="pw" type="password" autocomplete="current-password">
     <button class="big" id="loginBtn">Login</button><div id="loginErr" class="err"></div>
-    <div class="mut" style="margin-top:10px">Only viewing score? <a href="/score" style="color:var(--acc)">Open live score</a></div>
+    <div class="mut" style="margin-top:10px">Only viewing score? <a href="/score" style="color:#60a5fa">Open live score</a></div>
   </div>
   <div id="app" class="hide">
-    <div class="tabs"><button data-tab="score" class="on">Score</button><button data-tab="card">Card</button><button data-tab="past">Matches</button><button data-tab="new">New</button></div>
+    <div class="tabs">
+      <button data-tab="score" class="on">🏏 Score</button>
+      <button data-tab="card">📋 Card</button>
+      <button data-tab="past">📜 Matches</button>
+      <button data-tab="new">➕ New</button>
+      <button data-tab="hub">⚙️ Manage</button>
+    </div>
     <div id="v-score"><div id="board"></div><div id="ctrl"></div></div>
     <div id="v-card" class="hide"></div>
     <div id="v-past" class="hide"></div>
     <div id="v-new" class="hide">
       <div class="card">
         <h2>New Match Setup</h2>
+        <div id="fxPickWrap" class="hide" style="margin-bottom:8px">
+          <label>📅 Or load from Scheduled Fixture</label>
+          <select id="pickFx"></select>
+        </div>
         <div id="regPick" class="hide"><div class="mut">Load a registered team (fills name + Playing XI):</div>
-          <div class="two"><div><label>Team A from registrations</label><select id="pickA"></select></div><div><label>Team B from registrations</label><select id="pickB"></select></div></div></div>
+          <div class="two"><div><label>Team A from registrations</label><select id="pickA"></select></div><div><label>Team B from registrations</label><select id="pickB"></select></div></div>
+        </div>
         <div class="two"><div><label>Team A name</label><input id="teamA" value="Team A"></div><div><label>Team B name</label><input id="teamB" value="Team B"></div></div>
         <div class="two"><div><label>Team A players (one per line)</label><textarea id="playersA"></textarea></div><div><label>Team B players (one per line)</label><textarea id="playersB"></textarea></div></div>
         <div class="two"><div><label>Overs per innings</label><input id="overs" type="number" min="1" max="50" value="4" inputmode="numeric"></div><div><label>Max overs per bowler (0 = no limit)</label><input id="maxOv" type="number" min="0" value="0" inputmode="numeric"></div></div>
         <div class="two"><div><label>Toss won by</label><select id="tossWinner"><option value="A">Team A</option><option value="B">Team B</option></select></div><div><label>Toss winner chose to</label><select id="tossChoice"><option value="bat">Bat</option><option value="bowl">Bowl</option></select></div></div>
         <div class="two"><div><label>Wide = extra runs</label><input id="wideRuns" type="number" min="0" value="1" inputmode="numeric"></div><div><label>No Ball = extra runs</label><input id="nbRuns" type="number" min="0" value="1" inputmode="numeric"></div></div>
-        <label>Ground / venue (optional)</label><input id="venue">
+        <div class="two">
+          <div><label>Group (optional)</label><input id="mGroup" placeholder="e.g. Group A"></div>
+          <div><label>Round</label><select id="mRound"><option value="League">League</option><option value="Quarter-Final">Quarter-Final</option><option value="Semi-Final">Semi-Final</option><option value="Final">Final</option><option value="Senior Citizen">Senior Citizen</option><option value="Women">Women</option></select></div>
+        </div>
+        <div class="two">
+          <div><label>Match # (optional)</label><input id="mNo" placeholder="e.g. Match 1"></div>
+          <div><label>Allow Sixes (6s)?</label><select id="allowSixes"><option value="true">Yes (6 allowed)</option><option value="false">No (Underarm no-6)</option></select></div>
+        </div>
+        <label>Ground / venue (optional)</label><input id="venue" placeholder="Gyanshree Swami Vivekanand School, Kandivali West">
+        <label>YouTube Live URL (optional)</label><input id="mYt" placeholder="https://youtube.com/live/...">
+        <label>Umpires (optional)</label><input id="mUmp" placeholder="Umpire names">
+        <input type="hidden" id="mFxId">
         <button class="big" id="createBtn">✅ Start New Match</button><div id="newErr" class="err"></div>
       </div>
+    </div>
+    <div id="v-hub" class="hide">
+      <div class="subtabs">
+        <button data-ht="fixtures" class="on">📅 Fixtures</button>
+        <button data-ht="teams">🛡️ Teams</button>
+        <button data-ht="notices">📢 Notices</button>
+        <button data-ht="sponsors">🤝 Sponsors</button>
+        <button data-ht="media">🎬 Videos</button>
+        <button data-ht="settings">⚙️ Rules &amp; Info</button>
+        <button data-ht="audit">🧾 Audit Log</button>
+      </div>
+      <div id="hubBody"></div>
     </div>
   </div>
   <div class="credit">Developed by Aditya Solanki (Dipesh)</div>
@@ -38,7 +81,7 @@
 <script src="/engine.js"></script><script src="/ui.js"></script>
 <script>
 const $ = id => document.getElementById(id), esc = UI.esc;
-let st = null, tab = 'score', viewing = null, momPick = null, busy = false, pastList = [];
+let st = null, tab = 'score', hubTab = 'fixtures', viewing = null, momPick = null, busy = false, pastList = [], hubData = null;
 
 async function api(url, body, method) {
   const r = await fetch(url, { method: method || 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
@@ -52,9 +95,9 @@ async function send(event) {
   try { st = await api('/api/admin/event', { event, expect: st.eventCount }); closeModal(); render(); }
   catch (e) { UI.toast(e.message); } finally { busy = false; }
 }
-async function undo() {
+async function undo(reason) {
   if (busy || !st || !st.eventCount) return; busy = true;
-  try { st = await api('/api/admin/undo', { expect: st.eventCount }); closeModal(); render(); UI.toast('Undo done'); }
+  try { st = await api('/api/admin/undo', { expect: st.eventCount, reason: reason || '' }); closeModal(); render(); UI.toast('Undo done'); }
   catch (e) { UI.toast(e.message); } finally { busy = false; }
 }
 function openModal(html) { $('sheet').innerHTML = html; $('modal').classList.add('on'); }
@@ -65,14 +108,16 @@ const undoBtn = () => st && st.eventCount ? '<button class="big sec" data-act="u
 const opts = (list, sel) => list.map(p => '<option' + (p === sel ? ' selected' : '') + '>' + esc(p) + '</option>').join('');
 
 function controls() {
-  if (!st) return '<div class="card">No match. Go to <b>New Match</b> tab.</div>';
+  if (!st) return '<div class="card">No match. Go to <b>New</b> tab.</div>';
   const inn = st.innings[st.cur];
+  const metaBar = '<div class="two" style="margin-top:8px"><button class="big sec" style="font-size:14px;padding:10px" data-act="setyt">📺 YouTube / Status</button><button class="big sec" style="font-size:14px;padding:10px" data-act="share">📤 Share Score</button></div>';
+
   if (st.need === 'openers') {
     return '<div class="card"><h2>' + (st.cur === 0 ? '1st' : '2nd') + ' innings: ' + esc(inn.batTeam) + ' batting</h2>' +
       '<label>Striker (on strike)</label><select id="opS">' + opts(inn.players, inn.players[0]) + '</select>' +
       '<label>Non-striker</label><select id="opN">' + opts(inn.players, inn.players[1]) + '</select>' +
       '<label>Opening bowler (' + esc(inn.bowlTeam) + ')</label><select id="opB">' + opts(inn.bowlPlayers) + '</select>' +
-      '<button class="big" data-act="openers">▶️ Start innings</button></div>' + undoBtn();
+      '<button class="big" data-act="openers">▶️ Start innings</button></div>' + undoBtn() + metaBar;
   }
   if (st.need === 'batsman') {
     return '<div class="card"><h2>Wicket! Pick new batsman</h2>' + st.availBatters.map(p => '<button class="opt" data-bat="' + esc(p) + '">' + esc(p) + '</button>').join('') + '</div>' + undoBtn();
@@ -82,26 +127,30 @@ function controls() {
       (st.availBowlers.length ? st.availBowlers.map(p => { const b = inn.bowlers[p]; return '<button class="opt" data-bowl="' + esc(p) + '">' + esc(p) + (b ? ' <span class="mut">(' + b.oversText + '-' + b.m + '-' + b.r + '-' + b.w + ')</span>' : '') + '</button>'; }).join('') : '<div class="err">No bowler available (check max overs setting).</div>') + '</div>' + undoBtn();
   }
   if (st.need === 'ball') {
+    const sixBtn = st.setup.allowSixes === false ? '' : '<button class="btn b6" data-run="6">6</button>';
     return '<div class="card"><div class="grid">' +
       [0, 1, 2, 3].map(r => '<button class="btn" data-run="' + r + '">' + r + '</button>').join('') +
-      '<button class="btn b4" data-run="4">4</button><button class="btn b6" data-run="6">6</button>' +
+      '<button class="btn b4" data-run="4">4</button>' + sixBtn +
       '<button class="btn bx" data-act="wide">Wide</button><button class="btn bx" data-act="nb">No Ball</button>' +
       '<button class="btn bx" data-act="bye">Bye</button><button class="btn bx" data-act="lb">Leg Bye</button>' +
       '<button class="btn bw" data-act="wicket" style="grid-column:span 2">OUT</button>' +
-      '</div>' + undoBtn().replace('big sec', 'big sec') + '<button class="big sec" data-act="share">📤 Share score</button></div>';
+      '<button class="btn bu" data-act="swap" style="grid-column:span 2;font-size:15px">⇄ Swap Strike</button>' +
+      '</div>' + undoBtn() + metaBar + '</div>';
   }
   const list = st.momSuggest || [];
   if (!momPick) momPick = st.mom ? st.mom.key : (list[0] && list[0].key);
   return '<div class="card"><h2>Man of the Match</h2><div class="mut">Suggested by points. Tap a player, then confirm.</div><br>' +
     list.slice(0, 8).map(p => '<button class="opt' + (p.key === momPick ? ' on' : '') + '" data-mom="' + esc(p.key) + '">' + esc(p.name) + ' <small>(' + esc(p.teamName) + ')</small> — ' + p.pts + ' pts<br><small style="font-weight:400">' + p.parts.map(esc).join(', ') + '</small></button>').join('') +
     '<button class="big" data-act="momok">⭐ Confirm Man of the Match</button>' + (st.mom ? '<div class="mom">Saved: ' + esc(st.mom.name) + '</div>' : '') + '</div>' +
-    '<button class="big sec" data-act="share">📤 Share scorecard</button>' + undoBtn() + '<button class="big sec" data-tab2="new">➕ New Match</button>';
+    metaBar + undoBtn() + '<button class="big sec" data-tab2="new">➕ New Match</button>';
 }
+
 function render() {
-  $('board').innerHTML = UI.live(st);
+  $('board').innerHTML = UI.live(st, { compact: true });
   $('ctrl').innerHTML = controls() + (st ? '<button class="big del" data-del="' + esc(st.id) + '">🗑️ Delete this match</button>' : '');
   $('v-card').innerHTML = (viewing ? '<button class="big sec" data-act="back">← Back to current match</button>' : '') + UI.scorecard(viewing || st);
 }
+
 function runsModal(title, kind, list) {
   openModal('<h2>' + title + '</h2><div class="grid">' + list.map(r => '<button class="btn" data-mk="' + kind + '" data-mr="' + r + '">' + r + '</button>').join('') + '</div><button class="big sec" data-act="close">Cancel</button>');
 }
@@ -120,27 +169,49 @@ function wicketDetail(how) {
       '<button class="big" data-act="wok" data-h="runout">OK, OUT</button><button class="big sec" data-act="close">Cancel</button>');
   } else send({ t: 'ball', kind: 'wicket', runs: 0, wkt: { how, out: 'striker' } });
 }
+function metaModal() {
+  if (!st) return;
+  const phase = (st.meta && st.meta.phase) || '';
+  openModal('<h2>Match Stream &amp; Status</h2>' +
+    '<label>YouTube Live / Video URL</label><input id="edYt" value="' + esc(st.youtubeUrl || '') + '" placeholder="https://youtube.com/live/...">' +
+    '<label>Match Status Override</label><select id="edPhase">' +
+    '<option value=""' + (phase === '' ? ' selected' : '') + '>Normal (Live)</option>' +
+    '<option value="paused"' + (phase === 'paused' ? ' selected' : '') + '>Paused</option>' +
+    '<option value="delayed"' + (phase === 'delayed' ? ' selected' : '') + '>Delayed (Rain/Hold)</option></select>' +
+    '<label>Reason / Note (optional, saved in audit log)</label><input id="edReason" placeholder="e.g. Added YouTube Live link">' +
+    '<button class="big" data-act="savemeta">💾 Save</button><button class="big sec" data-act="close">Cancel</button>');
+}
+
 document.body.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
   const d = t.dataset;
   if (d.tab) return show(d.tab);
   if (d.tab2) return show(d.tab2);
+  if (d.ht) { hubTab = d.ht; return renderHub(); }
   if (d.run !== undefined) return send({ t: 'ball', kind: 'run', runs: +d.run });
   if (d.bat) return send({ t: 'batsman', name: d.bat });
   if (d.bowl) return send({ t: 'bowler', name: d.bowl });
   if (d.mk) return send({ t: 'ball', kind: d.mk, runs: +d.mr });
   if (d.how) return wicketDetail(d.how);
   if (d.mom) { momPick = d.mom; return render(); }
-  if (d.mid) return;
   if (d.del) return askDelete(d.del);
+  if (d.startfx) return startFromFixture(d.startfx);
+  if (d.delfx) return delHubItem('/api/admin/score/fixtures/' + d.delfx, 'Fixture deleted');
+  if (d.deltm) return delHubItem('/api/admin/score/teams/' + d.deltm, 'Team removed');
+  if (d.delan) return delHubItem('/api/admin/score/announcements/' + d.delan, 'Notice deleted');
+  if (d.delsp) return delHubItem('/api/admin/score/sponsors/' + d.delsp, 'Sponsor deleted');
+  if (d.delmd) return delHubItem('/api/admin/score/media/' + d.delmd, 'Video deleted');
   switch (d.act) {
     case 'delok': return doDelete(d.id);
     case 'undo': return undo();
+    case 'swap': return send({ t: 'swap' });
+    case 'setyt': return metaModal();
+    case 'savemeta': return api('/api/admin/matches/' + encodeURIComponent(st.id) + '/meta', { youtubeUrl: $('edYt').value, phase: $('edPhase').value, reason: $('edReason').value }, 'PATCH').then(s => { st = s; closeModal(); render(); UI.toast('Saved'); }).catch(err => UI.toast(err.message));
     case 'close': return closeModal();
     case 'share': return UI.share(st);
     case 'back': viewing = null; return render();
     case 'wide': return runsModal('Wide + runs taken?', 'wide', [0, 1, 2, 3, 4]);
-    case 'nb': return runsModal('No Ball – runs off bat?', 'nb', [0, 1, 2, 3, 4, 6]);
+    case 'nb': return runsModal('No Ball – runs off bat?', 'nb', st.setup.allowSixes === false ? [0, 1, 2, 3, 4] : [0, 1, 2, 3, 4, 6]);
     case 'bye': return runsModal('Bye – runs?', 'bye', [1, 2, 3, 4]);
     case 'lb': return runsModal('Leg Bye – runs?', 'lb', [1, 2, 3, 4]);
     case 'wicket': return wicketModal();
@@ -150,8 +221,182 @@ document.body.addEventListener('click', e => {
       return send({ t: 'ball', kind: 'wicket', runs: how === 'runout' ? +$('wR').value : 0, wkt: w });
     }
     case 'momok': return api('/api/admin/mom', { key: momPick }).then(s => { st = s; render(); UI.toast('Man of the Match saved'); }).catch(err => UI.toast(err.message));
+    case 'imp18': return api('/api/admin/score/teams/import-official', {}).then(r => { UI.toast('Imported ' + r.added + ' teams'); loadHubData(); }).catch(err => UI.toast(err.message));
   }
 });
+
+// ---------- Tournament Hub Admin ----------
+async function loadHubData() {
+  try {
+    hubData = await api('/api/admin/score/hub', {});
+    if (tab === 'hub') renderHub();
+    populateFixturePicker();
+  } catch (_) {}
+}
+async function delHubItem(url, msg) {
+  if (!confirm('Delete this item?')) return;
+  try { await api(url, {}, 'DELETE'); UI.toast(msg); loadHubData(); } catch (e) { UI.toast(e.message); }
+}
+function populateFixturePicker() {
+  const fxs = ((hubData && hubData.fixtures) || []).filter(f => !f.matchId && f.status === 'scheduled');
+  if (!fxs.length) { $('fxPickWrap').classList.add('hide'); return; }
+  $('pickFx').innerHTML = '<option value="">- create manually -</option>' + fxs.map(f => '<option value="' + esc(f.id) + '">' + esc(f.matchNo + ': ' + f.teamA + ' vs ' + f.teamB + (f.date ? ' (' + f.date + ')' : '')) + '</option>').join('');
+  $('fxPickWrap').classList.remove('hide');
+}
+function startFromFixture(fxId) {
+  const fx = ((hubData && hubData.fixtures) || []).find(f => f.id === fxId);
+  if (!fx) return;
+  $('teamA').value = fx.teamA; $('teamB').value = fx.teamB;
+  $('overs').value = fx.overs || 4;
+  $('mGroup').value = fx.group || '';
+  $('mRound').value = fx.round || 'League';
+  $('mNo').value = fx.matchNo || '';
+  $('venue').value = fx.venue || '';
+  $('mYt').value = fx.youtubeUrl || '';
+  $('mUmp').value = fx.umpires || '';
+  $('mFxId').value = fx.id;
+  // Auto-fill squads if saved in hub teams or registered teams
+  for (const [side, name] of [['A', fx.teamA], ['B', fx.teamB]]) {
+    const regT = pickList.find(t => t.name.toLowerCase() === name.toLowerCase());
+    const hubT = ((hubData && hubData.teams) || []).find(t => t.name.toLowerCase() === name.toLowerCase());
+    if (regT && regT.playing && regT.playing.length) $('players' + side).value = regT.playing.map(RPLPN).join('\n');
+    else if (hubT && hubT.squad && hubT.squad.length) $('players' + side).value = hubT.squad.join('\n');
+  }
+  syncToss();
+  show('new');
+  UI.toast('Fixture loaded — check players & tap Start New Match');
+}
+$('pickFx').onchange = () => { if ($('pickFx').value) startFromFixture($('pickFx').value); };
+
+function renderHub() {
+  document.querySelectorAll('.subtabs button').forEach(b => b.classList.toggle('on', b.dataset.ht === hubTab));
+  if (!hubData) { $('hubBody').innerHTML = '<div class="card mut">Loading...</div>'; return; }
+  const teamNames = Array.from(new Set([...(hubData.teams || []).map(t => t.name), ...(hubData.officialTeams || [])]));
+  const teamOpts = teamNames.map(n => '<option value="' + esc(n) + '">').join('');
+
+  if (hubTab === 'fixtures') {
+    $('hubBody').innerHTML = '<div class="card"><h2>➕ Add Fixture</h2><datalist id="tList">' + teamOpts + '</datalist>' +
+      '<div class="two"><div><label>Team A</label><input id="fxA" list="tList" placeholder="Team A"></div><div><label>Team B</label><input id="fxB" list="tList" placeholder="Team B"></div></div>' +
+      '<div class="two"><div><label>Date</label><input id="fxDate" placeholder="9 Jan 2027"></div><div><label>Time</label><input id="fxTime" placeholder="8:30 AM"></div></div>' +
+      '<div class="two"><div><label>Group</label><input id="fxGrp" placeholder="Group A"></div><div><label>Round</label><select id="fxRnd"><option>League</option><option>Quarter-Final</option><option>Semi-Final</option><option>Final</option><option>Senior Citizen</option><option>Women</option></select></div></div>' +
+      '<div class="two"><div><label>Match #</label><input id="fxNo" placeholder="Match ' + ((hubData.fixtures || []).length + 1) + '"></div><div><label>Overs</label><input id="fxOv" type="number" value="' + (hubData.tournament.defaultOvers || 4) + '"></div></div>' +
+      '<label>YouTube Live URL (optional)</label><input id="fxYt" placeholder="https://youtube.com/live/...">' +
+      '<button class="big" id="addFxBtn">📅 Add Fixture</button></div>' +
+      '<h3>Scheduled Fixtures (' + (hubData.fixtures || []).length + ')</h3>' +
+      ((hubData.fixtures || []).length ? hubData.fixtures.map(f =>
+        '<div class="card"><div class="row"><b>' + esc(f.matchNo + ': ' + f.teamA + ' vs ' + f.teamB) + '</b><span class="pill blu">' + esc(f.round) + '</span></div>' +
+        '<div class="mut">' + [f.group, f.date, f.time, f.overs + ' ov', f.matchId ? 'Linked to match' : 'Scheduled'].filter(Boolean).join(' · ') + '</div>' +
+        '<div class="two" style="margin-top:8px">' +
+        (!f.matchId ? '<button class="big" style="font-size:14px;padding:10px" data-startfx="' + esc(f.id) + '">▶️ Score Match</button>' : '<span class="pill grn" style="text-align:center;padding:10px">Started</span>') +
+        '<button class="big del" style="font-size:14px;padding:10px" data-delfx="' + esc(f.id) + '">🗑️ Delete</button></div></div>'
+      ).join('') : '<div class="card mut">No fixtures added yet.</div>');
+    $('addFxBtn').onclick = async () => {
+      try {
+        await api('/api/admin/score/fixtures', { teamA: $('fxA').value, teamB: $('fxB').value, date: $('fxDate').value, time: $('fxTime').value, group: $('fxGrp').value, round: $('fxRnd').value, matchNo: $('fxNo').value, overs: $('fxOv').value, youtubeUrl: $('fxYt').value });
+        UI.toast('Fixture added'); loadHubData();
+      } catch (e) { UI.toast(e.message); }
+    };
+  } else if (hubTab === 'teams') {
+    $('hubBody').innerHTML = '<div class="card"><h2>➕ Add Tournament Team</h2>' +
+      '<button class="big sec" data-act="imp18" style="margin-bottom:10px">📥 Import Official 18 RPL Teams</button>' +
+      '<div class="two"><div><label>Team Name</label><input id="tmName" placeholder="Team name"></div><div><label>Group</label><input id="tmGrp" placeholder="Group A"></div></div>' +
+      '<div class="two"><div><label>Captain</label><input id="tmCap" placeholder="Captain name"></div><div><label>Manager</label><input id="tmMgr" placeholder="Manager name"></div></div>' +
+      '<label>Squad (one player per line, optional)</label><textarea id="tmSq" style="min-height:90px"></textarea>' +
+      '<button class="big" id="addTmBtn">🛡️ Add Team</button></div>' +
+      '<h3>Teams (' + (hubData.teams || []).length + ')</h3>' +
+      ((hubData.teams || []).map(t =>
+        '<div class="card"><div class="row"><b>' + esc(t.name) + '</b>' + (t.group ? '<span class="pill blu">' + esc(t.group) + '</span>' : '') + '</div>' +
+        '<div class="mut">' + [t.captain ? 'Cap: ' + t.captain : '', t.squad && t.squad.length ? t.squad.length + ' players' : 'No squad set'].filter(Boolean).join(' · ') + '</div>' +
+        '<button class="big del" style="font-size:13px;padding:8px" data-deltm="' + esc(t.id) + '">🗑️ Remove</button></div>'
+      ).join('') || '<div class="card mut">No custom teams yet. Tap Import Official 18 RPL Teams above to populate quickly.</div>');
+    $('addTmBtn').onclick = async () => {
+      try {
+        await api('/api/admin/score/teams', { name: $('tmName').value, group: $('tmGrp').value, captain: $('tmCap').value, manager: $('tmMgr').value, squad: $('tmSq').value });
+        UI.toast('Team added'); loadHubData();
+      } catch (e) { UI.toast(e.message); }
+    };
+  } else if (hubTab === 'notices') {
+    $('hubBody').innerHTML = '<div class="card"><h2>📢 Publish Announcement</h2>' +
+      '<label>Title</label><input id="anTitle" placeholder="e.g. Reporting Time 8:00 AM">' +
+      '<label>Message</label><textarea id="anBody" style="min-height:80px" placeholder="Notice details..."></textarea>' +
+      '<label><input type="checkbox" id="anPin" style="width:auto;margin-right:6px" checked>Pin at top of Live Score page</label>' +
+      '<button class="big" id="addAnBtn">📢 Publish Notice</button></div>' +
+      ((hubData.announcements || []).map(a =>
+        '<div class="card"><div class="row"><b>' + (a.pinned ? '📌 ' : '') + esc(a.title) + '</b><button class="pill del" style="border:0;cursor:pointer" data-delan="' + esc(a.id) + '">Delete</button></div>' +
+        '<div class="mut" style="margin-top:4px">' + esc(a.body) + '</div></div>'
+      ).join('') || '<div class="card mut">No announcements yet.</div>');
+    $('addAnBtn').onclick = async () => {
+      try {
+        await api('/api/admin/score/announcements', { title: $('anTitle').value, body: $('anBody').value, pinned: $('anPin').checked });
+        UI.toast('Announcement published'); loadHubData();
+      } catch (e) { UI.toast(e.message); }
+    };
+  } else if (hubTab === 'sponsors') {
+    $('hubBody').innerHTML = '<div class="card"><h2>🤝 Add Sponsor</h2>' +
+      '<div class="two"><div><label>Sponsor Name</label><input id="spName"></div><div><label>Category</label><input id="spCat" value="Official Partner"></div></div>' +
+      '<label>Description (optional)</label><input id="spDesc">' +
+      '<label>Website / Social Link (optional)</label><input id="spUrl" placeholder="https://...">' +
+      '<button class="big" id="addSpBtn">🤝 Add Sponsor</button></div>' +
+      ((hubData.sponsors || []).map(s =>
+        '<div class="card"><div class="row"><b>' + esc(s.name) + ' (' + esc(s.category) + ')</b><button class="pill del" style="border:0;cursor:pointer" data-delsp="' + esc(s.id) + '">Delete</button></div>' +
+        (s.description ? '<div class="mut">' + esc(s.description) + '</div>' : '') + '</div>'
+      ).join('') || '<div class="card mut">No sponsors added yet.</div>');
+    $('addSpBtn').onclick = async () => {
+      try {
+        await api('/api/admin/score/sponsors', { name: $('spName').value, category: $('spCat').value, description: $('spDesc').value, url: $('spUrl').value });
+        UI.toast('Sponsor added'); loadHubData();
+      } catch (e) { UI.toast(e.message); }
+    };
+  } else if (hubTab === 'media') {
+    $('hubBody').innerHTML = '<div class="card"><h2>🎬 Add Video / Highlight Link</h2>' +
+      '<label>Title</label><input id="mdTitle" placeholder="e.g. RPL Season 7 Promo">' +
+      '<label>YouTube / Gallery URL</label><input id="mdUrl" placeholder="https://youtube.com/watch?v=...">' +
+      '<button class="big" id="addMdBtn">🎬 Add Video</button></div>' +
+      ((hubData.media || []).map(m =>
+        '<div class="card"><div class="row"><b>' + esc(m.title) + '</b><button class="pill del" style="border:0;cursor:pointer" data-delmd="' + esc(m.id) + '">Delete</button></div>' +
+        '<div class="mut">' + esc(m.url) + '</div></div>'
+      ).join('') || '<div class="card mut">No videos added yet.</div>');
+    $('addMdBtn').onclick = async () => {
+      try {
+        await api('/api/admin/score/media', { title: $('mdTitle').value, url: $('mdUrl').value });
+        UI.toast('Video added'); loadHubData();
+      } catch (e) { UI.toast(e.message); }
+    };
+  } else if (hubTab === 'settings') {
+    const t = hubData.tournament;
+    $('hubBody').innerHTML = '<div class="card"><h2>⚙️ Tournament Settings</h2>' +
+      '<div class="two"><div><label>Name</label><input id="stName" value="' + esc(t.name) + '"></div><div><label>Season</label><input id="stSeason" value="' + esc(t.season) + '"></div></div>' +
+      '<label>Dates &amp; Time</label><input id="stDates" value="' + esc(t.dates) + '">' +
+      '<label>Venue</label><input id="stVenue" value="' + esc(t.venue) + '">' +
+      '<label>Intro</label><input id="stIntro" value="' + esc(t.intro) + '">' +
+      '<div class="two"><div><label>Default Overs</label><input id="stOv" type="number" value="' + t.defaultOvers + '"></div><div><label>Allow Sixes?</label><select id="stSix"><option value="true"' + (t.allowSixes ? ' selected' : '') + '>Yes</option><option value="false"' + (!t.allowSixes ? ' selected' : '') + '>No</option></select></div></div>' +
+      '<div class="two"><div><label>Win Points</label><input id="stWin" type="number" value="' + t.winPts + '"></div><div><label>Tie / NR Points</label><input id="stTie" type="number" value="' + t.tiePts + '"></div></div>' +
+      '<button class="big" id="saveSetBtn">💾 Save Tournament Info</button></div>' +
+      '<div class="card"><h2>📜 RPL Playing Rules</h2><textarea id="stRules" style="min-height:140px">' + esc(hubData.rules || '') + '</textarea>' +
+      '<button class="big" id="saveRulesBtn">💾 Save Rules</button></div>';
+    $('saveSetBtn').onclick = async () => {
+      try {
+        await api('/api/admin/score/tournament', { name: $('stName').value, season: $('stSeason').value, dates: $('stDates').value, venue: $('stVenue').value, intro: $('stIntro').value, defaultOvers: $('stOv').value, allowSixes: $('stSix').value === 'true', winPts: $('stWin').value, tiePts: $('stTie').value, nrPts: $('stTie').value }, 'PUT');
+        UI.toast('Tournament settings saved'); loadHubData();
+      } catch (e) { UI.toast(e.message); }
+    };
+    $('saveRulesBtn').onclick = async () => {
+      try {
+        await api('/api/admin/score/rules', { rules: $('stRules').value }, 'PUT');
+        UI.toast('Rules saved'); loadHubData();
+      } catch (e) { UI.toast(e.message); }
+    };
+  } else if (hubTab === 'audit') {
+    $('hubBody').innerHTML = '<div class="card"><h2>🧾 Audit Log (Last ' + (hubData.audit || []).length + ')</h2>' +
+      ((hubData.audit || []).length ? hubData.audit.map(a =>
+        '<div style="padding:6px 0;border-bottom:1px solid var(--line);font-size:12px"><b>' + esc(a.action) + '</b> — ' + esc(a.detail) +
+        (a.reason ? '<div class="mut">Reason: ' + esc(a.reason) + '</div>' : '') +
+        '<div class="mut">' + UI.when(a.at) + '</div></div>'
+      ).join('') : '<div class="mut">No audit entries yet.</div>') + '</div>';
+  }
+}
+
+// ---------- Existing Match Management (preserved for E2E tests) ----------
 function matchInfo(id) {
   const m = pastList.find(x => x.id === id);
   if (m) return { teams: m.teamA + ' vs ' + m.teamB, created: m.created, scores: m.scores, current: m.current };
@@ -197,9 +442,10 @@ $('v-past').addEventListener('click', async e => {
 function show(t) {
   tab = t;
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-  ['score', 'card', 'past', 'new'].forEach(x => $('v-' + x).classList.toggle('hide', x !== t));
+  ['score', 'card', 'past', 'new', 'hub'].forEach(x => $('v-' + x).classList.toggle('hide', x !== t));
   if (t === 'past') loadPast();
-  if (t === 'new') { syncToss(); loadPicks(); }
+  if (t === 'new') { syncToss(); loadPicks(); loadHubData(); }
+  if (t === 'hub') loadHubData();
   window.scrollTo(0, 0);
 }
 function syncToss() { const s = $('tossWinner'); s.options[0].text = $('teamA').value || 'Team A'; s.options[1].text = $('teamB').value || 'Team B'; }
@@ -207,13 +453,22 @@ $('teamA').oninput = $('teamB').oninput = syncToss;
 $('createBtn').onclick = async () => {
   $('newErr').textContent = '';
   const lines = id => $(id).value.split('\n').map(x => x.trim()).filter(Boolean);
-  const setup = { teamA: $('teamA').value, teamB: $('teamB').value, playersA: lines('playersA'), playersB: lines('playersB'), overs: $('overs').value,
-    maxOversPerBowler: $('maxOv').value, tossWinner: $('tossWinner').value, tossChoice: $('tossChoice').value, wideRuns: $('wideRuns').value, nbRuns: $('nbRuns').value, venue: $('venue').value };
+  const setup = {
+    teamA: $('teamA').value, teamB: $('teamB').value, playersA: lines('playersA'), playersB: lines('playersB'),
+    overs: $('overs').value, maxOversPerBowler: $('maxOv').value, tossWinner: $('tossWinner').value,
+    tossChoice: $('tossChoice').value, wideRuns: $('wideRuns').value, nbRuns: $('nbRuns').value,
+    allowSixes: $('allowSixes').value === 'true', group: $('mGroup').value, round: $('mRound').value,
+    matchNo: $('mNo').value, venue: $('venue').value, youtubeUrl: $('mYt').value, umpires: $('mUmp').value,
+    fixtureId: $('mFxId').value
+  };
   const err = RPLEngine.validateSetup(RPLEngine.normalizeSetup(setup));
   if (err) { $('newErr').textContent = err; return; }
   if (st && st.status === 'live' && !confirm('A match is still going on. Stop it and start a new match? (Old match stays saved in Matches)')) return;
-  try { st = await api('/api/admin/match', { setup }); momPick = null; viewing = null; render(); show('score'); UI.toast('Match created'); }
-  catch (e) { $('newErr').textContent = e.message; }
+  try {
+    st = await api('/api/admin/match', { setup });
+    $('mFxId').value = '';
+    momPick = null; viewing = null; render(); show('score'); UI.toast('Match created');
+  } catch (e) { $('newErr').textContent = e.message; }
 };
 function showLogin() { $('login').classList.remove('hide'); $('app').classList.add('hide'); $('logout').classList.add('hide'); }
 async function boot() {
@@ -233,7 +488,6 @@ $('loginBtn').onclick = async () => {
 $('pw').onkeydown = e => { if (e.key === 'Enter') $('loginBtn').click(); };
 $('logout').onclick = async () => { await api('/api/admin/logout'); location.reload(); };
 
-// Load registered teams into New Match
 let pickList = [];
 async function loadPicks() {
   try {

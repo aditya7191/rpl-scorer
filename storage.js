@@ -20,6 +20,7 @@ const path = require('path');
 function jsonStore(dataDir) {
   const file = path.join(dataDir, 'db.json');
   const regFile = path.join(dataDir, 'registrations.json');
+  const hubFile = path.join(dataDir, 'score_hub.json');
   return {
     kind: 'json',
     describe: () => 'JSON file ' + file,
@@ -61,6 +62,17 @@ function jsonStore(dataDir) {
       const next = { teams, settings: op.settings !== undefined ? op.settings : cur.settings || null, counters: op.counters !== undefined ? op.counters : cur.counters || {} };
       writeDurable(regFile, JSON.stringify(next));
       for (const id of op.deleteImageIds || []) { try { fs.unlinkSync(imgPath(id)); } catch (_) {} }
+    },
+    async scoreMetaLoad() {
+      fs.mkdirSync(dataDir, { recursive: true });
+      try { return JSON.parse(fs.readFileSync(hubFile, 'utf8')); } catch (e) {
+        if (e.code !== 'ENOENT') throw new Error('Cannot read ' + hubFile + ': ' + e.message);
+        return null;
+      }
+    },
+    async scoreMetaSave(hub) {
+      fs.mkdirSync(dataDir, { recursive: true });
+      writeDurable(hubFile, JSON.stringify(hub));
     },
     async getImage(id) {
       try {
@@ -214,6 +226,18 @@ function pgStore(url, env) {
       return withRetry(async () => {
         const r = (await pool.query(`SELECT mime, data FROM ${T('rpl_images')} WHERE id = $1`, [id])).rows[0];
         return r ? { mime: r.mime, data: r.data } : null;
+      });
+    },
+    async scoreMetaLoad() {
+      return withRetry(async () => {
+        const r = (await pool.query(`SELECT value FROM ${T('rpl_meta')} WHERE key = 'scoreHub'`)).rows[0];
+        return r ? r.value : null;
+      });
+    },
+    async scoreMetaSave(hub) {
+      return withRetry(async () => {
+        await pool.query(`INSERT INTO ${T('rpl_meta')} (key, value) VALUES ('scoreHub', $1)
+          ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [JSON.stringify(hub)]);
       });
     },
     async close() { await pool.end(); },

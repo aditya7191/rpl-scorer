@@ -5,6 +5,7 @@ const path = require('path');
 const E = require('./public/engine.js');
 const { createStore } = require('./storage.js');
 const { createRegistration } = require('./reg/routes.js');
+const { createScoreHub } = require('./score-hub.js');
 
 const PORT = parseInt(process.env.PORT, 10) || 8080;
 const PASSWORD = process.env.RPL_ADMIN_PASSWORD;
@@ -76,6 +77,7 @@ function broadcastEvent(name, payload) {
   for (const res of clients) res.write(data);
 }
 const broadcast = () => broadcastEvent('update', liveState());
+const broadcastHub = () => broadcastEvent('hub', { ts: Date.now() });
 setInterval(() => { for (const res of clients) res.write(': ping\n\n'); }, 25000).unref();
 
 // ---------- app ----------
@@ -89,6 +91,8 @@ app.use((req, res, next) => {
 // team registration (/register, /teams, /registration/<token>, admin Teams tab APIs)
 const reg = createRegistration({ store, isAdmin: (req) => isAdmin(req), requireAdmin: (req, res, next) => requireAdmin(req, res, next) });
 reg.mount(app);
+const scoreHub = createScoreHub({ store, getMatches: () => db.matches, getCurrentId: () => db.currentId, requireAdmin, adminRoute, broadcastHub });
+scoreHub.mount(app);
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
 app.get('/score', (req, res) => res.sendFile(path.join(__dirname, 'public', 'score.html')));
@@ -104,7 +108,7 @@ app.get('/api/live', (req, res) => res.json(liveState()));
 app.get('/api/matches', (req, res) => {
   res.json(db.matches.slice().reverse().map(m => {
     const st = E.compute(m);
-    return { id: m.id, created: m.created, teamA: st.setup.teamA, teamB: st.setup.teamB, status: st.abandoned ? 'abandoned' : st.status,
+    return { id: m.id, created: m.created, teamA: st.setup.teamA, teamB: st.setup.teamB, group: st.setup.group, round: st.setup.round, matchNo: st.setup.matchNo, venue: st.setup.venue, youtubeUrl: st.youtubeUrl, matchPhase: st.matchPhase, status: st.abandoned ? 'abandoned' : st.status,
       result: st.result ? st.result.text : null, mom: m.mom ? m.mom.name : null, current: m.id === db.currentId,
       scores: st.innings.filter(i => i.started).map(i => i.batTeam + ' ' + i.runs + '/' + i.wkts + ' (' + i.oversText + ')') };
   }));
@@ -147,6 +151,8 @@ app.post('/api/admin/match', requireAdmin, adminRoute(async (req, res) => {
   const m = { id: Date.now().toString(36) + crypto.randomBytes(3).toString('hex'), created: new Date().toISOString(), setup, events: [], mom: null };
   changed.push(m);
   await commit(changed, m.id);
+  if (setup.fixtureId) await scoreHub.linkFixtureToMatch(setup.fixtureId, m.id);
+  else await scoreHub.recordAudit('match_started', setup.teamA + ' vs ' + setup.teamB, '');
   res.json(E.compute(m));
 }));
 app.post('/api/admin/event', requireAdmin, adminRoute(async (req, res) => {
@@ -169,6 +175,22 @@ app.post('/api/admin/undo', requireAdmin, adminRoute(async (req, res) => {
   if (req.body.expect !== undefined && req.body.expect !== m.events.length) return res.status(409).json({ error: 'Score changed on another device. Refreshed.', state: E.compute(m) });
   const n = clone(m); n.events.pop(); n.mom = null;
   await commit([n]);
+  if (req.body && req.body.reason) await scoreHub.recordAudit('score_undo', m.setup.teamA + ' vs ' + m.setup.teamB, req.body.reason);
+  res.json(E.compute(n));
+}));
+app.patch('/api/admin/matches/:id/meta', requireAdmin, adminRoute(async (req, res) => {
+  const m = findMatch(req.params.id);
+  if (!m) return res.status(404).json({ error: 'Match not found' });
+  const b = req.body || {};
+  const n = clone(m);
+  n.meta = n.meta || {};
+  if (b.youtubeUrl !== undefined) n.meta.youtubeUrl = String(b.youtubeUrl || '').trim().slice(0, 300);
+  if (b.phase !== undefined && ['live', 'paused', 'delayed', ''].includes(b.phase)) n.meta.phase = b.phase;
+  if (b.group !== undefined) n.setup.group = String(b.group || '').trim().slice(0, 40);
+  if (b.round !== undefined) n.setup.round = String(b.round || '').trim().slice(0, 40);
+  if (b.venue !== undefined) n.setup.venue = String(b.venue || '').trim().slice(0, 140);
+  await commit([n]);
+  await scoreHub.recordAudit('match_meta_updated', n.setup.teamA + ' vs ' + n.setup.teamB, b.reason || '');
   res.json(E.compute(n));
 }));
 app.post('/api/admin/mom', requireAdmin, adminRoute(async (req, res) => {
@@ -199,6 +221,7 @@ function sanitizeEvent(ev) {
     case 'openers': return { t: 'openers', striker: str(ev.striker), nonStriker: str(ev.nonStriker), bowler: str(ev.bowler) };
     case 'batsman': return { t: 'batsman', name: str(ev.name) };
     case 'bowler': return { t: 'bowler', name: str(ev.name) };
+    case 'swap': return { t: 'swap' };
     case 'ball': {
       const o = { t: 'ball', kind: str(ev.kind), runs: parseInt(ev.runs, 10) || 0 };
       if (ev.kind === 'wicket' && ev.wkt) o.wkt = { how: str(ev.wkt.how), out: str(ev.wkt.out || 'striker'), fielder: str(ev.wkt.fielder).trim() };
@@ -213,6 +236,7 @@ let server;
 store.init().then(async (loaded) => {
   db = { currentId: loaded.currentId || null, matches: Array.isArray(loaded.matches) ? loaded.matches : [] };
   const r = await reg.load();
+  await scoreHub.load();
   console.log('Storage: ' + store.describe() + ' - ' + db.matches.length + ' match(es), ' + r.teams.length + ' registered team(s) loaded');
   server = app.listen(PORT, () => console.log('RPL running on http://localhost:' + PORT + '  (reg admin: /admin, scorer: /score, score admin: /score/admin)'));
 }).catch((e) => { console.error('ERROR: storage init failed:', e.message || e.code || String(e)); process.exit(1); });

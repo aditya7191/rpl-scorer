@@ -1,0 +1,155 @@
+/* RPL Score App — Official RPL Blue & Pink Theme (loaded only by /score and /score/admin) */
+:root{
+  --bg:#070d1f;
+  --card:#111c3a;
+  --card2:#162449;
+  --line:#243563;
+  --txt:#f8fafc;
+  --mut:#94a3b8;
+  --acc:#ec4899;      /* RPL Pink */
+  --acc2:#3b82f6;     /* RPL Blue */
+  --gold:#f59e0b;
+  --grn:#22c55e;
+  --red:#ef4444;
+  --blu:#2563eb;
+}
+html{background:var(--bg)}
+body{color:var(--txt)}
+header{
+  background:linear-gradient(100deg,#0b1640 0%,#1d4ed8 58%,#db2777 100%);
+  color:#fff;
+  border-bottom:1px solid rgba(255,255,255,.12);
+  box-shadow:0 4px 18px rgba(0,0,0,.35);
+}
+header h1 small{color:rgba(255,255,255,.85)}
+.wrap{max-width:640px;padding:10px 10px 28px}
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:14px;
+  margin-bottom:12px;
+  box-shadow:0 6px 20px rgba(0,0,0,.22);
+}
+.tabs{
+  display:flex;gap:6px;margin:0 0 12px;overflow-x:auto;
+  padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{
+  flex:0 0 auto;padding:9px 13px;border:1px solid var(--line);border-radius:999px;
+  background:var(--card);color:#cbd5e1;font-weight:700;font-size:13px;white-space:nowrap;cursor:pointer;
+}
+.tabs button.on{
+  background:linear-gradient(90deg,#2563eb,#ec4899);
+  border-color:transparent;color:#fff;box-shadow:0 3px 10px rgba(236,72,153,.35);
+}
+.pill{background:#1e293b;color:#e2e8f0;border:1px solid var(--line)}
+.pill.live{background:#ef4444;border-color:#ef4444;color:#fff}
+.pill.brk{background:#d97706;border-color:#d97706;color:#fff}
+.pill.blu{background:#1d4ed8;border-color:#2563eb;color:#fff}
+.pill.pnk{background:#be185d;border-color:#ec4899;color:#fff}
+.pill.grn{background:#15803d;border-color:#22c55e;color:#fff}
+
+.team{color:#f472b6;font-size:15px;font-weight:800}
+.score{font-size:42px;font-weight:900;letter-spacing:-0.5px}
+.strk{color:#f472b6;font-weight:700}
+h2{font-size:16px;margin:2px 0 8px;color:#fff}
+h3{font-size:13px;margin:12px 0 6px;color:#60a5fa;text-transform:uppercase;letter-spacing:.4px}
+table{font-size:13px}
+th,td{border-bottom:1px solid rgba(148,163,184,.16);padding:7px 4px}
+th{color:#94a3b8;font-size:11px;text-transform:uppercase;letter-spacing:.3px}
+
+/* Chips */
+.chip{min-width:32px;height:32px;border-radius:16px;background:#1e293b;border:1px solid #334155;font-size:12px}
+.chip.c0{background:#1e293b;color:#94a3b8}
+.chip.c4{background:#2563eb;border-color:#3b82f6;color:#fff}
+.chip.c6{background:#db2777;border-color:#f472b6;color:#fff}
+.chip.cw{background:#dc2626;border-color:#f87171;color:#fff}
+.chip.cx{background:#b45309;border-color:#f59e0b;color:#fff}
+
+.chase{background:linear-gradient(90deg,#064e3b,#0f766e);border:1px solid #14b8a6;color:#ecfeff;border-radius:12px;padding:9px 12px;font-size:13px}
+.result{background:linear-gradient(90deg,#14532d,#15803d);border:1px solid #22c55e;border-radius:12px;padding:11px;font-size:17px}
+.mom{background:linear-gradient(90deg,#78350f,#b45309);border:1px solid #f59e0b;border-radius:12px;padding:10px;color:#fef3c7}
+
+/* Hero / Tournament Banner */
+.hero{
+  background:linear-gradient(135deg,#0f1d4a 0%,#1e3a8a 60%,#831843 100%);
+  border:1px solid rgba(244,114,182,.35);
+  border-radius:16px;padding:14px;margin-bottom:12px;
+}
+.hero .ht{font-size:17px;font-weight:900;color:#fff}
+.hero .hs{font-size:12px;color:#cbd5e1;margin-top:3px}
+.notice{
+  background:rgba(236,72,153,.14);border:1px solid rgba(236,72,153,.45);
+  border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:13px;
+}
+.notice b{color:#f9a8d4}
+
+/* YouTube Embed */
+.ytbox{position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:12px;margin-top:10px;background:#000;border:1px solid var(--line)}
+.ytbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+
+/* Commentary */
+.comm-list{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+.comm-item{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed rgba(148,163,184,.15);font-size:13px}
+.comm-ov{min-width:34px;font-weight:800;color:#60a5fa;font-size:12px;padding-top:2px}
+.comm-txt{flex:1;color:#e2e8f0;line-height:1.35}
+
+/* Partnerships */
+.part-row{margin:6px 0;font-size:12px}
+.part-bar{height:7px;background:#1e293b;border-radius:999px;overflow:hidden;margin-top:3px}
+.part-fill{height:100%;background:linear-gradient(90deg,#3b82f6,#ec4899);border-radius:999px}
+
+/* SVG Charts */
+.chart-wrap{margin-top:8px;background:#0b132b;border:1px solid var(--line);border-radius:12px;padding:8px;overflow-x:auto}
+.chart-wrap svg{display:block;width:100%;height:auto}
+
+/* Form badges */
+.fm{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:5px;font-size:10px;font-weight:800;margin-left:2px}
+.fm.W{background:#15803d;color:#fff}.fm.L{background:#b91c1c;color:#fff}.fm.T,.fm.NR{background:#475569;color:#fff}
+
+/* Grids & Cards */
+.team-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:420px){.team-grid{grid-template-columns:1fr}}
+.tcard{
+  background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px;cursor:pointer;
+  transition:border-color .15s;
+}
+.tcard:hover{border-color:#ec4899}
+.tcard .tn{font-weight:800;font-size:14px;color:#fff}
+.tcard .tm{font-size:12px;color:#94a3b8;margin-top:3px}
+
+.lb-tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;scrollbar-width:none}
+.lb-tabs button{flex:0 0 auto;padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:#0b132b;color:#cbd5e1;font-size:12px;font-weight:700;cursor:pointer}
+.lb-tabs button.on{background:#ec4899;border-color:#ec4899;color:#fff}
+.cap-orange{border-left:4px solid #f97316}
+.cap-purple{border-left:4px solid #a855f7}
+.cap-mvp{border-left:4px solid #ec4899}
+
+.stat-boxes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.sbox{background:#0b132b;border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center}
+.sbox b{display:block;font-size:18px;color:#fff}
+.sbox span{font-size:10px;color:#94a3b8;text-transform:uppercase}
+
+.search{margin-bottom:10px;background:#0b132b;border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:#fff;font-size:14px}
+.filter-row{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.filter-row button{padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:#0b132b;color:#cbd5e1;font-size:12px;font-weight:700;cursor:pointer}
+.filter-row button.on{background:#2563eb;border-color:#3b82f6;color:#fff}
+
+/* Buttons & Admin */
+.big{background:linear-gradient(90deg,#2563eb,#ec4899);color:#fff}
+.big.sec{background:#1e293b;color:#f1f5f9;border:1px solid var(--line)}
+.big.del{background:#7f1d1d;color:#fff}
+.btn{background:#1e293b;border:1px solid #334155}
+.btn.b4{background:#2563eb;border-color:#3b82f6}
+.btn.b6{background:#db2777;border-color:#f472b6}
+.btn.bw{background:#dc2626;border-color:#ef4444}
+.btn.bx{background:#b45309;border-color:#f59e0b}
+.btn.bu{background:#334155}
+.subtabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px}
+.subtabs button{flex:0 0 auto;padding:7px 11px;border-radius:8px;border:1px solid var(--line);background:#0b132b;color:#cbd5e1;font-size:12px;font-weight:700;cursor:pointer}
+.subtabs button.on{background:#2563eb;color:#fff;border-color:#3b82f6}
+.sponsor-card{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
+.clickable{cursor:pointer;text-decoration:underline;text-decoration-color:rgba(96,165,250,.5)}
+.rules-pre{white-space:pre-wrap;font-family:inherit;font-size:13px;line-height:1.5;color:#e2e8f0;margin:0}
